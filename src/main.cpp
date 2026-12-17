@@ -36,6 +36,7 @@
 #include "verse_card_model.hpp"
 #include "verse_card_render.hpp"
 #include "atlas_map.hpp"
+#include "atlas_art.hpp"
 
 namespace fs = std::filesystem;
 
@@ -281,6 +282,9 @@ protected:
         }
         return result;
     }
+    virtual LONG initialLeft(const RECT& anchor,int width) const {
+        return anchor.left+(anchor.right-anchor.left-width)/2;
+    }
     virtual int minimumWidth() const { return 355; }
     virtual int minimumHeight() const { return 300; }
     virtual HWND controls()=0;
@@ -323,7 +327,7 @@ private:
             GetWindowRect(self->owner,&anchor);
             const int width=std::min(self->px(self->preferredWidth),areaSpan(area.left,area.right,640));
             const int height=std::min(self->px(self->preferredHeight),areaSpan(area.top,area.bottom,440));
-            const auto wantedX=anchor.left+(anchor.right-anchor.left-width)/2;
+            const auto wantedX=self->initialLeft(anchor,width);
             const auto wantedY=anchor.top+(anchor.bottom-anchor.top-height)/2;
             SetWindowPos(hwnd,nullptr,areaOrigin(wantedX,area.left,area.right,width),
                 areaOrigin(wantedY,area.top,area.bottom,height),width,height,SWP_NOZORDER|SWP_NOACTIVATE);

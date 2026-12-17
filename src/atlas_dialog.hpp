@@ -1,14 +1,15 @@
 #pragma once
 // Included immediately after ReadingDialog; atlas_map.hpp is global.
 class AtlasDialog final : public ReadingDialog {
-    enum : UINT { ERA=2310,SITE,DETAIL,OPEN,MAP,PREV,NEXT,FIT,PLUS,MINUS };
+    enum : UINT { ERA=2310,SITE,DETAIL,OPEN,MAP,PREV,NEXT,FIT,PLUS,MINUS,CONTEXT=2321 };
     const bible::Data& data;
     std::wstring edition;
     atlas::GraphicsSession engine;
     atlas::Map drawing;
     HWND eras=nullptr,sites=nullptr,detail=nullptr,open=nullptr,map=nullptr,
         previous=nullptr,next=nullptr,fit=nullptr,plus=nullptr,minus=nullptr,
-        closeBtn=nullptr,description=nullptr,title=nullptr,hint=nullptr,credit=nullptr;
+        closeBtn=nullptr,description=nullptr,title=nullptr,hint=nullptr,credit=nullptr,context=nullptr;
+    int pressedPin=-1;
     POINT drag{};
     bool moving=false;
     const atlas::Era& current() const {return atlas::eras[drawing.eraIndex];}
@@ -34,6 +35,113 @@ class AtlasDialog final : public ReadingDialog {
         SetWindowTextW(detail,windowsLines(text).c_str());
         SendMessageW(detail,EM_SETSEL,0,0);SendMessageW(detail,EM_SCROLLCARET,0,0);
         EnableWindow(open,v!=nullptr);InvalidateRect(map,nullptr,FALSE);
+    }
+    // An owned popup keeps every location on the map and the list fully usable.
+    // Switching stories updates the underlying selection as well as the artwork.
+    class SceneDialog final : public ReadingDialog {
+        enum : UINT { PICTURE=2322,CAPTION,NOTE,BACK,FORWARD };
+        AtlasDialog& host;
+        HWND image=nullptr,caption=nullptr,note=nullptr,back=nullptr,forward=nullptr,
+             read=nullptr,closeBtn=nullptr;
+        // Prefer the side opposite the selected pin. Keep the popup still when
+        // changing stories so keyboard and mouse browsing never chase a button.
+        LONG initialLeft(const RECT& anchor,int width) const override {
+            const auto& cam=host.drawing.camera;
+            const auto& p=host.pin();
+            POINT pt{std::lround(cam.x(p.lon)),std::lround(cam.y(p.lat))};
+            const LONG first=anchor.left+px(12),last=anchor.right-width-px(12);
+            if(last<=first||!ClientToScreen(host.map,&pt))
+                return ReadingDialog::initialLeft(anchor,width);
+            return pt.x<(anchor.left+anchor.right)/2?last:first;
+        }
+        int minimumWidth() const override {return 366;}
+        int minimumHeight() const override {return 312;}
+        void paint(HDC dc) {
+            RECT r{};GetClientRect(image,&r);
+            if(!dc||r.right<=0||r.bottom<=0) return;
+            if(!host.engine.token) {
+                FillRect(dc,&r,GetSysColorBrush(COLOR_WINDOW));
+                DrawTextW(dc,L"Ilustrasi tidak dapat ditampilkan.",-1,&r,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+                return;
+            }
+            HDC buffer=CreateCompatibleDC(dc);
+            HBITMAP pixels=buffer?CreateCompatibleBitmap(dc,r.right,r.bottom):nullptr;
+            const auto old=pixels?SelectObject(buffer,pixels):nullptr;
+            atlasart::draw(pixels?buffer:dc,r.right,r.bottom,host.drawing.eraIndex,host.drawing.selected);
+            if(pixels) {
+                BitBlt(dc,0,0,r.right,r.bottom,buffer,0,0,SRCCOPY);
+                SelectObject(buffer,old); DeleteObject(pixels);
+            }
+            if(buffer) DeleteDC(buffer);
+        }
+        static LRESULT CALLBACK artworkProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR ref) {
+            auto& self=*reinterpret_cast<SceneDialog*>(ref);
+            switch(msg) {
+            case WM_ERASEBKGND: return 1;
+            case WM_PAINT: {
+                PAINTSTRUCT ps{};auto dc=BeginPaint(h,&ps);self.paint(dc);EndPaint(h,&ps);return 0;
+            }
+            case WM_PRINT: case WM_PRINTCLIENT: self.paint(reinterpret_cast<HDC>(w));return 0;
+            case WM_NCDESTROY: RemoveWindowSubclass(h,artworkProc,id);break;
+            }
+            return DefSubclassProc(h,msg,w,l);
+        }
+        void refresh() {
+            const auto& p=host.pin();
+            std::wstring label=std::wstring(p.name)+L"  \u00b7  "+p.ref;
+            SetWindowTextW(caption,label.c_str());
+            SetWindowTextW(image,(L"Ilustrasi: "+label).c_str());
+            SetWindowTextW(note,p.note);
+            SendMessageW(note,EM_SETSEL,0,0);
+            SendMessageW(note,EM_SCROLLCARET,0,0);
+            EnableWindow(back,host.drawing.selected>0);
+            EnableWindow(forward,host.drawing.selected+1<static_cast<int>(host.current().sites.size()));
+            EnableWindow(read,host.opening<host.data.verses.size());
+            InvalidateRect(image,nullptr,FALSE);
+        }
+        HWND controls() override {
+            image=ui(L"STATIC",L"",SS_NOPREFIX,PICTURE);
+            SetWindowSubclass(image,artworkProc,PICTURE,reinterpret_cast<DWORD_PTR>(this));
+            caption=ui(L"STATIC",L"",SS_CENTER|SS_NOPREFIX,CAPTION);
+            note=ui(L"EDIT",L"",ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL|WS_TABSTOP,NOTE);
+            back=button(L"\u2039  &Sebelum",BACK);
+            forward=button(L"&Berikut  \u203a",FORWARD);
+            read=button(L"Buka &ayat",IDOK);
+            closeBtn=button(L"&Tutup",IDCANCEL,true);
+            refresh();
+            return closeBtn;
+        }
+        void arrange(int width,int height) override {
+            const int m=px(10),gap=px(6),bar=px(28),inner=width-2*m;
+            const int capH=width<px(425)?px(34):px(21);
+            const int avail=height-2*m-bar-capH-gap*3;
+            const int ih=std::max(1,std::min(inner/2,avail-px(62)));
+            place(image,(width-ih*2)/2,m,ih*2,ih);
+            place(caption,m,m+ih+gap,inner,capH);
+            place(note,m,m+ih+gap*2+capH,inner,avail-ih);
+            const int y=height-m-bar,w=(inner-3*gap)/4;
+            place(back,m,y,w,bar);place(forward,m+w+gap,y,w,bar);
+            place(read,m+2*(w+gap),y,w,bar);place(closeBtn,m+3*(w+gap),y,inner-3*(w+gap),bar);
+        }
+        bool action(UINT id,UINT notification) override {
+            if(notification!=BN_CLICKED) return false;
+            if(id==IDOK&&host.opening<host.data.verses.size()) {finish(IDOK);return true;}
+            if(id!=BACK&&id!=FORWARD) return false;
+            host.select(host.drawing.selected+(id==BACK?-1:1));
+            refresh();
+            if(!IsWindowEnabled(GetFocus())) SetFocus(closeBtn);
+            return true;
+        }
+    public:
+        SceneDialog(HINSTANCE app, HWND parent, AtlasDialog& ownerAtlas)
+            :ReadingDialog(app,parent,L"Ilustrasi konteks",462,402),host(ownerAtlas) {}
+    };
+    void showContext() {
+        SceneDialog popup(instance,dialog,*this);
+        const auto result=popup.run();
+        if(result==IDOK&&opening<data.verses.size()) finish(IDOK);
+        else if(result==-1) MessageBoxW(dialog,L"Gagal membuka ilustrasi. Catatan tempat tetap tersedia.",
+                                       L"Peta Alkitab",MB_OK|MB_ICONWARNING);
     }
     void chapter(int index,int choice=0) {
         if(index<0||index>=atlas::eraCount) return;
@@ -94,7 +202,8 @@ class AtlasDialog final : public ReadingDialog {
             return 0;
         case WM_LBUTTONDOWN: {
             int which=self.drawing.hit(static_cast<float>(x),static_cast<float>(y));
-            if(which>=0) {self.select(which,false);SetFocus(self.sites);}
+            self.pressedPin=which;self.drag={x,y};
+            if(which>=0) {self.select(which,false);SetFocus(self.sites);SetCapture(wnd);}
             else if(cam.zoom>1) {SetCapture(wnd);self.drag={x,y};self.moving=true;}
             return 0;
         }
@@ -105,8 +214,17 @@ class AtlasDialog final : public ReadingDialog {
                 self.drag={x,y};InvalidateRect(wnd,nullptr,FALSE);
             }
             return 0;
-        case WM_LBUTTONUP: if(GetCapture()==wnd) ReleaseCapture();self.moving=false;return 0;
-        case WM_CAPTURECHANGED: self.moving=false;return 0;
+        case WM_LBUTTONUP: {
+            // A selected label may be re-positioned before mouse-up; test the
+            // gesture, not the reflowed text bounds.
+            const bool clicked=GetCapture()==wnd&&self.pressedPin>=0&&
+                std::abs(x-self.drag.x)<self.px(6)&&std::abs(y-self.drag.y)<self.px(6);
+            if(GetCapture()==wnd) ReleaseCapture();
+            self.moving=false;self.pressedPin=-1;
+            if(clicked) PostMessageW(self.dialog,WM_COMMAND,CONTEXT,reinterpret_cast<LPARAM>(self.context));
+            return 0;
+        }
+        case WM_CAPTURECHANGED: self.moving=false;self.pressedPin=-1;return 0;
         case WM_SETCURSOR: {
             POINT p{};GetCursorPos(&p);ScreenToClient(wnd,&p);
             const bool hot=self.drawing.hit(static_cast<float>(p.x),static_cast<float>(p.y))>=0;
@@ -128,11 +246,12 @@ class AtlasDialog final : public ReadingDialog {
         map=ui(L"STATIC",L"Peta interaktif",SS_NOTIFY,MAP,WS_EX_CLIENTEDGE);
         SetWindowSubclass(map,mapProc,MAP,reinterpret_cast<DWORD_PTR>(this));
         hint=ui(L"STATIC",L"",SS_NOPREFIX);credit=ui(L"STATIC",
-            L"Made with Natural Earth  \u00b7  Pesisir modern sebagai acuan. Skala perkiraan.  \u00b7  Klik titik atau nama tempat.",SS_NOPREFIX);
+            L"Made with Natural Earth  \u00b7  Pesisir modern sebagai acuan. Skala perkiraan.  \u00b7  Klik titik untuk ilustrasi.",SS_NOPREFIX);
         description=ui(L"EDIT",L"",ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL|WS_TABSTOP,2320,WS_EX_CLIENTEDGE);
         title=ui(L"STATIC",L"",SS_LEFT);
         sites=ui(L"LISTBOX",L"",WS_TABSTOP|LBS_NOTIFY|LBS_NOINTEGRALHEIGHT|WS_VSCROLL, SITE,WS_EX_CLIENTEDGE);
         detail=ui(L"EDIT",L"",ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL|WS_TABSTOP,DETAIL,WS_EX_CLIENTEDGE);
+        context=button(L"&Ilustrasi",CONTEXT);
         open=button(L"Buka &ayat",OPEN,true);
         closeBtn=button(L"&Tutup",IDCANCEL);
         chapter(startEra,startSite);
@@ -156,7 +275,10 @@ class AtlasDialog final : public ReadingDialog {
         place(title,sx,y,side,titleH);y+=titleH;
         place(sites,sx,y,side,listH);y+=listH+gap;
         place(detail,sx,y,side,height-m-bar-gap-y);
-        place(open,sx,height-m-bar,side-gap-px(90),bar);place(closeBtn,width-m-px(90),height-m-bar,px(90),bar);
+        const int w=(side-gap*2)/3;
+        place(context,sx,height-m-bar,w,bar);
+        place(open,sx+w+gap,height-m-bar,w,bar);
+        place(closeBtn,sx+2*(w+gap),height-m-bar,side-2*(w+gap),bar);
     }
     bool action(UINT id,UINT note) override {
         if(id==ERA&&note==CBN_SELCHANGE) chapter(static_cast<int>(SendMessageW(eras,CB_GETCURSEL,0,0)));
@@ -165,6 +287,7 @@ class AtlasDialog final : public ReadingDialog {
             if(note==LBN_DBLCLK&&opening<data.verses.size()) finish(IDOK);
         } else if(note==BN_CLICKED) {
             if(id==OPEN||id==IDOK) {if(opening<data.verses.size()) finish(IDOK);}
+            else if(id==CONTEXT) showContext();
             else if(id==PREV||id==NEXT) chapter(drawing.eraIndex+(id==PREV?-1:1));
             else if(id==FIT||id==PLUS||id==MINUS) zoom(id==FIT?0:id==PLUS?1.6:1/1.6);
             else return false;

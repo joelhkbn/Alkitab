@@ -43,6 +43,13 @@ int main() {
         assert(s.type>=0 && s.type<=2 && s.start>=0 && s.count>=(s.type==2?2:3));
         assert(static_cast<size_t>(s.start+s.count)<=sizeof(points)/sizeof(points[0]));
     }
-    assert(places==100 && links==40);
+    assert(places==103 && links==40);
+    // The two stories at Bethel share a location, not an invented second city.
+    assert(eras[0].sites[3].lon==eras[0].sites[7].lon && eras[0].sites[3].lat==eras[0].sites[7].lat);
+    assert(std::wstring(eras[0].sites[3].ref)==L"Kejadian 12:8");
+    assert(std::wstring(eras[0].sites[7].ref)==L"Kejadian 28:12");
+    assert(eras[1].sites[7].uncertain && std::wstring(eras[1].sites[7].ref)==L"Keluaran 15:23");
+    assert(eras[1].sites[8].uncertain && std::wstring(eras[1].sites[8].ref)==L"Kejadian 47:27");
+    assert(std::wstring(eras[6].sites[1].ref)==L"2 Raja-raja 24:15");
     std::cout<<names.size()<<" eras, "<<places<<" places and "<<links<<" links: atlas model OK\n";
 }

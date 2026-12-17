@@ -2,7 +2,10 @@ ALKITAB KLASIK - BUILD PREVIEW 0.1
 Windows x64. Portable; tidak perlu installer, akun, atau koneksi internet.
 
 Peta Alkitab: Bahan > Peta Alkitab (Ctrl+Shift+M). Pilih zaman, klik
-tempat, lalu Buka ayat. Perbesar dengan + lalu geser peta dengan mouse.
+titik atau label di peta untuk melihat ilustrasi, kisah dan rujukannya.
+Dari daftar, pilih nama lalu klik Ilustrasi (Alt+I). Pilih Buka ayat
+untuk membaca, atau Esc untuk kembali. Gambar bukan rekonstruksi
+arkeologis. Perbesar dengan + lalu geser peta dengan mouse.
 Tanda ? menunjukkan perkiraan atau wilayah umum. Garis penghubung
 bukan rute pasti. Peta dasar modern: Made with Natural Earth.
 

@@ -1,22 +1,23 @@
 {
-    L"Zaman Abraham",
-    L"Kisah keluarga Abram berawal dari Ur dan Haran, lalu berlanjut ke Kanaan dan Mesir. Garis menghubungkan tempat yang disebut, bukan jalur persis yang ditempuh.",
-    L"Kejadian 11-13",
+    L"Zaman Abraham dan Yakub",
+    L"Kisah keluarga Abram berawal dari Ur dan Haran, lalu berlanjut ke Kanaan dan Mesir. Garis mengikuti kisah Abram saja. Di Betel, pilih juga mimpi Yakub pada generasi berikutnya.",
+    L"Kejadian 11-13; 28:10-22",
     {
         {L"Ur", 46.10, 30.96, L"Kejadian 11:31", L"Terah membawa keluarganya keluar dari Ur. Titik mengikuti identifikasi tradisional di Mesopotamia selatan.", true},
         {L"Haran", 39.03, 36.86, L"Kejadian 11:31", L"Keluarga Terah menetap di Haran sebelum Abram melanjutkan perjalanan.", false},
         {L"Sikhem", 35.28, 32.21, L"Kejadian 12:6", L"Abram sampai ke Sikhem dan ke pohon More di Kanaan.", false},
-        {L"Betel", 35.23, 31.93, L"Kejadian 12:8", L"Abram berkemah di perbukitan antara Betel dan Ai; titik menunjukkan daerah Betel, bukan lokasi kemah.", false},
+        {L"Betel (Abram)", 35.23, 31.93, L"Kejadian 12:8", L"Abram berkemah di perbukitan antara Betel dan Ai; titik menunjukkan daerah Betel, bukan lokasi kemah.", false},
         {L"Negeb", 34.80, 31.13, L"Kejadian 12:9", L"Abram bergerak ke wilayah selatan Kanaan. Titik menunjukkan wilayah umum, bukan kota.", true},
         {L"Mesir (Delta Nil)", 31.15, 30.81, L"Kejadian 12:10", L"Abram pergi ke Mesir karena kelaparan. Kota tujuannya tidak disebut.", true},
         {L"Hebron dan Mamre", 35.10, 31.55, L"Kejadian 13:18", L"Setelah berpisah dari Lot, Abram mendirikan kemah dekat pohon-pohon Mamre di kawasan Hebron.", false},
+        {L"Betel (Yakub)", 35.23, 31.93, L"Kejadian 28:12", L"Dalam perjalanan ke Haran, Yakub bermimpi melihat tangga yang mencapai langit. Ia kemudian menamai tempat itu Betel (Kejadian 28:10-19).", false},
     },
     {{0,1},{1,2},{2,3},{3,4},{4,5},{3,6}}
 },
 {
     L"Keluaran dan Padang Gurun",
     L"Peta mengikuti beberapa lintasan dalam kisah Keluaran dan Bilangan, bukan rekonstruksi rute. Titik penyeberangan laut tidak ditandai karena letaknya belum diketahui; lokasi Sinai juga diperdebatkan.",
-    L"Keluaran 12-19; Bilangan 33; Ulangan 34",
+    L"Kejadian 47:27; Keluaran 12-19; Bilangan 33; Ulangan 34",
     {
         {L"Raamses (Delta Timur)", 31.83, 30.80, L"Keluaran 12:37", L"Keberangkatan dari Raamses; titik ada di sekitar Qantir, salah satu identifikasi kota kuno.", true},
         {L"Sukot (Wadi Tumilat)", 32.09, 30.55, L"Bilangan 33:5", L"Persinggahan pertama setelah keluar dari Raamses. Letak persisnya belum pasti.", true},
@@ -25,6 +26,8 @@
         {L"Kadesh (lokasi usulan)", 34.47, 30.64, L"Bilangan 33:36", L"Kadesh disebut di Padang Gurun Zin. Titik memakai kawasan Ain Qudeirat sebagai perkiraan.", true},
         {L"Padang Moab", 35.64, 31.86, L"Bilangan 33:48", L"Israel berkemah di dataran di seberang Yerikho sebelum masuk ke Kanaan. Titik menandai wilayah umum.", true},
         {L"Gunung Nebo", 35.73, 31.77, L"Ulangan 34:1", L"Musa melihat negeri itu dari kawasan Nebo di sebelah timur Sungai Yordan.", false},
+        {L"Mara", 33.00, 29.35, L"Keluaran 15:23", L"Di Mara, orang Israel tidak bisa meminum air yang pahit. Sesudah Musa melemparkan kayu ke dalamnya, air menjadi manis (Keluaran 15:23-25). Titik di Sinai barat hanya perkiraan.", true},
+        {L"Gosyen (Delta Nil)", 31.80, 30.57, L"Kejadian 47:27", L"Sebelum masa Keluaran, keluarga Yakub menetap dan bertambah banyak di Gosyen, Mesir. Titik menunjukkan perkiraan wilayah Delta Nil timur, bukan satu kota.", true},
     },
     {{0,1},{2,3},{3,4},{5,6}}
 },

@@ -221,7 +221,9 @@ public:
         int result=-1;float best=12*u;
         for(int i=0;i<static_cast<int>(anchors.size());++i) {
             const auto& p=anchors[i];float d=std::hypot(p.X-x,p.Y-y);
-            if(d<best) {best=d;result=i;}
+            // Bethel has two stories at one geographic anchor. Clicking a
+            // selected point must not silently switch to its first story.
+            if(d<best||(result>=0&&d==best&&i==selected)) {best=d;result=i;}
         }
         return result;
     }

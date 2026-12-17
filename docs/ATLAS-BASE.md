@@ -15,6 +15,14 @@ Made with Natural Earth. Peta dasar geografis menggunakan data fisik Natural Ear
 - Generator membatasi wilayah ke 10–60° BT, 16–53° LU, membulatkan tiap koordinat ke empat desimal, dan memangkas sebagian fitur buatan yang dapat diidentifikasi. Garis di sekitar kawasan Levant dipertahankan lebih rinci daripada konteks regional. Jumlah desimal **bukan** jaminan ketelitian.
 - Laut Mati, Danau Galilea, Sungai Yordan, Sungai Nil, Tigris, dan Efrat berasal dari data sumber (bukan garis buatan model). Dataset yang digeneralisasi bisa menyederhanakan alur dan tidak mencakup semua fitur kecil.
 
+## Ilustrasi dan titik cerita
+
+Setiap entri tempat membuka gambar kecil yang digambar lewat GDI+ dari bentuk vektor asli di aplikasi. Adegan, pakaian, bangunan dan bentang alam di jendela ilustrasi adalah interpretasi visual, **bukan** sumber data peta atau rekonstruksi arkeologis. Gambar tidak ditempel pada koordinat peta. Nama, rujukan dan catatan di bawah gambar diambil dari entri yang sama dengan panel tempat. Urutan gambar di setiap zaman mengikuti urutan entri tempat; jika entri dipindah atau ditambah, sesuaikan juga pemetaan di berkas atlas_art_*.inl.
+
+- Betel (Abram) dan Betel (Yakub) memakai titik geografis yang sama. Entri Yakub (Kejadian 28:10-19) tidak terhubung oleh garis perjalanan Abram.
+- Mara (Keluaran 15:23-25) diberi titik perkiraan di kawasan Sinai barat. Lokasi itu bukan identifikasi pasti. Lihat pembahasan tentang [usulan rute Keluaran dan pencarian Mara](https://academic.oup.com/book/36060/chapter-abstract/313143272).
+- Gosyen (Kejadian 47:27) ditampilkan sebagai latar sebelum Keluaran. Titik kawasan umum di Delta Nil timur bukan batas wilayah atau tempat tinggal yang telah dipastikan. Lihat [catatan tentang lokasi Gosyen](https://library.biblicalarchaeology.org/endnote/endnote-12-4/).
+
 ## Ulangi pengolahan
 
 Unduh tiga berkas sumber di atas ke satu folder. Jalankan:
