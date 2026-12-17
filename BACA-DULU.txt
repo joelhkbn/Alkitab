@@ -33,3 +33,5 @@ Riwayat bacaan: Ctrl+H membuka 10 lokasi terakhir di edisi aktif. Riwayat
 tersimpan lokal saat menutup aplikasi dengan normal atau saat pindah edisi.
 Kata pencarian tidak disimpan. Tombol Riwayat di toolbar tetap untuk kembali
 ke lokasi sebelumnya dalam sesi yang sedang berjalan.
+Ctrl+Shift+D membuka daftar penanda untuk edisi aktif tanpa menambah atau
+menghapus penanda.

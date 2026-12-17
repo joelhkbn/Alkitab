@@ -20,6 +20,7 @@
 #include <vector>
 #include "clipboard_format.hpp"
 #include "reader.hpp"
+#include "reader_shortcuts.hpp"
 
 namespace fs = std::filesystem;
 
@@ -37,7 +38,7 @@ constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53
 constexpr size_t npos=std::numeric_limits<size_t>::max();
 const std::array<const wchar_t*,7> toolNames{L"Kitab",L"Cari",L"Salin",L"Penanda",L"Riwayat",L"A−",L"A+"};
 const std::array<const wchar_t*,7> toolTips{L"Pilih kitab",L"Cari ayat (Ctrl+K)",L"Salin ayat + referensi (Ctrl+C)",
-    L"Lihat atau tambah penanda",L"Bacaan sebelumnya",L"Perkecil huruf (Ctrl+−)",L"Perbesar huruf (Ctrl++)"};
+    L"Daftar penanda (Ctrl+Shift+D)",L"Bacaan sebelumnya",L"Perkecil huruf (Ctrl+−)",L"Perbesar huruf (Ctrl++)"};
 
 struct Edition { const wchar_t* file; const wchar_t* label; const wchar_t* display; const wchar_t* credit; bool demo; };
 constexpr Edition editions[]={
@@ -226,9 +227,16 @@ public:
         if(msg.message!=WM_KEYDOWN || (msg.hwnd!=window && !IsChild(window,msg.hwnd))) return false;
         bool ctrl=(GetKeyState(VK_CONTROL)&0x8000)!=0;
         bool shift=(GetKeyState(VK_SHIFT)&0x8000)!=0;
+        const bool alt=(GetKeyState(VK_MENU)&0x8000)!=0;
+        const bool repeat=(static_cast<ULONG_PTR>(msg.lParam)&(static_cast<ULONG_PTR>(1)<<30))!=0;
+        switch(bible::reader_menu_shortcut(static_cast<unsigned>(msg.wParam),ctrl,shift,alt,repeat)) {
+            case bible::MenuShortcut::IgnoreRepeat: return true;
+            case bible::MenuShortcut::ToggleBookmark: changeBookmark(ID_BOOKMARK_TOGGLE); return true;
+            case bible::MenuShortcut::OpenBookmarks: bookmarks(); return true;
+            case bible::MenuShortcut::OpenRecent: recentMenu(); return true;
+            case bible::MenuShortcut::None: break;
+        }
         if(ctrl&&msg.wParam=='K') { focusFind(); return true; }
-        if(ctrl&&msg.wParam=='D') { changeBookmark(ID_BOOKMARK_TOGGLE); return true; }
-        if(ctrl&&msg.wParam=='H') { recentMenu(); return true; }
         if(ctrl&&msg.wParam=='C'&&GetFocus()!=query) { copy(); return true; }
         if(ctrl&&(msg.wParam==VK_OEM_PLUS||msg.wParam==VK_ADD)) { fontChange(1); return true; }
         if(ctrl&&(msg.wParam==VK_OEM_MINUS||msg.wParam==VK_SUBTRACT)) { fontChange(-1); return true; }
@@ -281,6 +289,10 @@ private:
     }
     void setStatus(const std::wstring& s) {
         if(status) SetWindowTextW(status,s.c_str());
+    }
+    void focusIfUseful(HWND target) const {
+        if(!target||GetForegroundWindow()!=window) return;
+        if((target==window||IsChild(window,target))&&IsWindowVisible(target)&&IsWindowEnabled(target)) SetFocus(target);
     }
     const Chapter* currentChapter() const {
         if(at.book<0||at.book>=static_cast<int>(books.size())) return nullptr;
@@ -374,7 +386,7 @@ private:
         AppendMenuW(file,MF_STRING,ID_TOOLS+2,L"Salin ayat\tCtrl+C");
         AppendMenuW(file,MF_SEPARATOR,0,nullptr); AppendMenuW(file,MF_STRING,ID_QUIT,L"Keluar");
         AppendMenuW(view,MF_STRING,ID_TOOLS+1,L"Cari ayat\tCtrl+K");
-        AppendMenuW(view,MF_STRING,ID_TOOLS+3,L"Daftar penanda");
+        AppendMenuW(view,MF_STRING,ID_TOOLS+3,L"Daftar penanda\tCtrl+Shift+D");
         AppendMenuW(view,MF_STRING,ID_BOOKMARK_TOGGLE,L"Tandai atau lepas penanda bacaan\tCtrl+D");
         AppendMenuW(view,MF_STRING,ID_TOOLS+4,L"Kembali ke bacaan sebelumnya");
         AppendMenuW(view,MF_STRING,ID_RECENT_MENU,L"Daftar bacaan terbaru\tCtrl+H");
@@ -1212,11 +1224,12 @@ private:
         if(!active||index>=recent.size()) { setStatus(L"Bacaan terbaru itu tidak tersedia di edisi aktif."); return; }
         const Mark item=recent[index];
         jump(item.at.book,item.at.chapter,item.at.verse);
-        SetFocus(reader);
+        focusIfUseful(reader);
         setStatus(L"Riwayat dibuka: "+item.title+L" · "+active->label);
     }
     void recentMenu() {
         if(!active) { setStatus(L"Belum ada edisi aktif untuk riwayat."); return; }
+        const HWND origin=GetFocus();
         std::vector<Mark> merged;
         const bool readable=readStoredPositions(recentSection(),MAX_RECENT,merged);
         if(readable&&recentWritable) {
@@ -1235,7 +1248,10 @@ private:
             r.left,r.bottom,0,window,nullptr));
         DestroyMenu(menu);
         if(choice>=ID_RECENT_BASE&&choice<ID_RECENT_BASE+MAX_RECENT) openRecent(choice-ID_RECENT_BASE);
-        else if(!recentWritable||!readable) setStatus(L"Riwayat tidak bisa dibaca dari penyimpanan. Daftar ini hanya untuk sesi sekarang.");
+        else {
+            focusIfUseful(origin);
+            if(!recentWritable||!readable) setStatus(L"Riwayat tidak bisa dibaca dari penyimpanan. Daftar ini hanya untuk sesi sekarang.");
+        }
     }
     void changeBookmark(UINT operation) {
         const Position p=bookmarkPosition();
@@ -1274,10 +1290,12 @@ private:
         if(i>=marks.size()) { setStatus(L"Penanda itu tidak tersedia di edisi aktif."); return; }
         const Mark p=marks[i];
         jump(p.at.book,p.at.chapter,p.at.verse);
+        focusIfUseful(reader);
         setStatus(L"Penanda dibuka: "+p.title+L" · "+active->label);
     }
     void bookmarks() {
         if(!active) { setStatus(L"Belum ada edisi aktif untuk penanda."); return; }
+        const HWND origin=GetFocus();
         readBookmarks();
         const Position p=bookmarkPosition();
         const bool exists=std::any_of(marks.begin(),marks.end(),[&](const Mark& m){return samePosition(m.at,p);});
@@ -1292,8 +1310,11 @@ private:
         RECT r{}; GetWindowRect(buttons[3],&r);
         const UINT choice=static_cast<UINT>(TrackPopupMenu(m,TPM_RETURNCMD|TPM_LEFTALIGN|TPM_TOPALIGN,r.left,r.bottom,0,window,nullptr));
         DestroyMenu(m);
-        if(choice==ID_BOOKMARK_ADD||choice==ID_BOOKMARK_REMOVE) changeBookmark(choice);
-        else if(choice>=ID_BOOKMARK_BASE&&choice<ID_BOOKMARK_BASE+MAX_BOOKMARKS) openBookmark(choice-ID_BOOKMARK_BASE);
+        if(choice>=ID_BOOKMARK_BASE&&choice<ID_BOOKMARK_BASE+MAX_BOOKMARKS) openBookmark(choice-ID_BOOKMARK_BASE);
+        else {
+            if(choice==ID_BOOKMARK_ADD||choice==ID_BOOKMARK_REMOVE) changeBookmark(choice);
+            focusIfUseful(origin);
+        }
     }
     void previousHistory() {
         if(history.empty()) { setStatus(L"Belum ada riwayat bacaan pada sesi ini."); return; }
@@ -1317,7 +1338,7 @@ private:
     void about() {
         std::wstring s=L"Alkitab Klasik\r\nPembaca desktop Windows · C++ native · offline\r\n\r\n";
         s+=active?active->credit:L"Tidak ada edisi aktif.";
-        s+=L"\r\n\r\nCtrl+K: cari ayat. F3 / Shift+F3: hasil berikutnya / sebelumnya. Ctrl+C: salin teks dan referensi. Ctrl+D: tandai atau lepas penanda bacaan. Ctrl+H: daftar bacaan terbaru.";
+        s+=L"\r\n\r\nCtrl+K: cari ayat. F3 / Shift+F3: hasil berikutnya / sebelumnya. Ctrl+C: salin teks dan referensi. Ctrl+D: tandai atau lepas penanda. Ctrl+Shift+D: daftar penanda. Ctrl+H: daftar bacaan terbaru.";
         MessageBoxW(window,s.c_str(),L"Tentang Alkitab Klasik",MB_OK|MB_ICONINFORMATION);
     }
     void command(int id,int notification) {
