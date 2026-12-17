@@ -2,6 +2,14 @@
 
 Pembaca Alkitab desktop Windows x64 berbasis C++17 dan Win32. Tata letaknya mengikuti aplikasi Windows klasik: daftar kitab dan pasal di kiri, panel ayat di kanan, dan pencarian di bawah. Tidak perlu akun atau jaringan untuk membaca edisi yang sudah tersedia.
 
+## Panduan cepat
+
+Panduan muncul ketika aplikasi dibuka. Centang **Jangan tampilkan lagi**
+lalu klik **Mulai baca** untuk melewatinya di pembukaan berikutnya.
+Buka **Info > Panduan cepat** kapan saja untuk membacanya lagi atau
+membatalkan pilihan itu. Menutup dengan X atau Esc tidak mengubah pilihan.
+Menjalankan dengan `--no-guide` hanya melewati panduan untuk sesi tersebut.
+
 ## Build lokal
 
 Pasang Visual Studio 2022 Build Tools dengan workload C++ desktop dan Windows SDK. Dari folder repo, jalankan `build-win.bat`, lalu buka `build\Alkitab-Klasik.exe`. Clone ini hanya membawa data demo sintetis, bukan teks Alkitab. Untuk memuat edisi yang sama dengan preview, ikuti [panduan data edisi](docs/DATA-SETUP.md). Utilitas `package-preview.ps1` mensyaratkan data AYT, AGS, dan WEB yang disiapkan secara terpisah; utilitas tersebut tidak mengambil data dari internet.
@@ -35,7 +43,10 @@ Judul resmi AYT ditampilkan sebelum ayat pembuka di panel bacaan. Judul bukan ku
 
 ## Kartu Ayat
 
-Gunakan Bahan > Buat Kartu Ayat setelah memilih ayat. Pratinjau dan PNG
+Klik kanan ayat di panel bacaan > **Buat Kartu Ayat** untuk membuka
+pratinjau ayat tersebut. Untuk beberapa ayat, sorot teksnya lalu klik
+kanan di dalam sorotan. Bisa juga memakai ikon **Kartu Ayat** di bawah
+menu, **Ctrl+Shift+G**, atau **Bahan > Buat Kartu Ayat**. Pratinjau dan PNG
 dibuat di Windows tanpa internet. Gaya awal Sketsa (9:16) memadukan latar
 biru gelap polos, teks serif rata tengah, salib dan gambar Alkitab dari
 goresan vektor. Gaya Terang, Klasik, dan Malam tetap tersedia.
@@ -44,7 +55,18 @@ Catatan Stabilo (satu frasa asli diberi sapuan warna, dipilih otomatis),
 Serif Editorial (teks rata kiri di bidang gading), Ilustrasi Hangat
 (sepasang kelinci), dan Buku Spiral (kertas putih berjilid kawat).
 Kaki kartu memisahkan nama desainer dari atribusi terjemahan.
-Pilih ukuran 16:9, 9:16, 1:1, 3:4, 4:3,
-4:5, dan rasio/ukuran kustom. Kartu memuat teks ayat dan atribusi edisi,
+Klik tombol 16:9, 9:16, 1:1, 3:4, 4:3, 4:5 atau pilih rasio/ukuran khusus.
+Pratinjau dan dimensi piksel otomatis mengikuti pilihan terakhir. Kartu
+yang belum siap atau berukuran tidak valid tidak bisa dibagikan.
+
+**Salin gambar** menyalin gambar utuh untuk ditempel di aplikasi lain.
+**WhatsApp Web**, **Facebook**, dan **X** menyalin gambar lalu membuka
+situsnya di peramban. Pilih penerima atau postingan, tempel dengan Ctrl+V
+dan periksa sebelum mengirim. Untuk **Instagram**, simpan PNG dahulu dan
+pilih berkas itu saat mengunggah. Gunakan **Simpan PNG** juga bila situs
+tidak menerima tempelan gambar. Tombol situs memerlukan koneksi; aplikasi
+tidak mengunggah atau mengirim gambar secara otomatis.
+
+Kartu memuat teks ayat dan atribusi edisi,
 bukan judul perikop. Edisi DEMO tidak bisa diekspor. Jalankan
 tests/run-qa.ps1 -ReferenceTools -AytHeadings -VerseCards untuk cakupan lengkap.

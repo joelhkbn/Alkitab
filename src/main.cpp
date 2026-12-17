@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <commdlg.h>
+#include <shellapi.h>
 #include <objbase.h>
 #include <richedit.h>
 #include <algorithm>
@@ -48,14 +49,15 @@ constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_READ_MODE=1140, ID_
 constexpr UINT ID_PERICOPES=1141;
 constexpr UINT ID_VERSE_NOTE=1150, ID_VERSE_LISTS=1151, ID_EDITION_COMPARE=1152;
 constexpr UINT ID_RELATED=1153, ID_BULK_REFS=1154;
-constexpr UINT ID_VERSE_CARD=1155;
+constexpr UINT ID_VERSE_CARD=1155, ID_GUIDE=1156;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
 constexpr size_t npos=std::numeric_limits<size_t>::max();
-const std::array<const wchar_t*,7> toolNames{L"Kitab",L"Cari",L"Salin",L"Penanda",L"Riwayat",L"A−",L"A+"};
-const std::array<const wchar_t*,7> toolTips{L"Pilih kitab",L"Cari ayat (Ctrl+K)",L"Salin ayat + referensi (Ctrl+C)",
-    L"Daftar penanda (Ctrl+Shift+D)",L"Bacaan sebelumnya",L"Perkecil huruf (Ctrl+−)",L"Perbesar huruf (Ctrl++)"};
+const std::array<const wchar_t*,8> toolNames{L"Kitab",L"Cari",L"Salin",L"Penanda",L"Riwayat",L"A−",L"A+",L"Kartu Ayat"};
+const std::array<const wchar_t*,8> toolTips{L"Pilih kitab",L"Cari ayat (Ctrl+K)",L"Salin ayat + referensi (Ctrl+C)",
+    L"Daftar penanda (Ctrl+Shift+D)",L"Bacaan sebelumnya",L"Perkecil huruf (Ctrl+−)",L"Perbesar huruf (Ctrl++)",
+    L"Buat Kartu Ayat (Ctrl+Shift+G)"};
 
 struct Edition { const wchar_t* file; const wchar_t* label; const wchar_t* display; const wchar_t* credit; bool demo; };
 constexpr Edition editions[]={
@@ -278,6 +280,7 @@ protected:
         }
         return result;
     }
+    virtual int minimumHeight() const { return 300; }
     virtual HWND controls()=0;
     virtual void arrange(int width,int height)=0;
     virtual bool action(UINT id,UINT notification)=0;
@@ -333,7 +336,7 @@ private:
             const RECT area=workArea(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST));
             auto info=reinterpret_cast<MINMAXINFO*>(l);
             info->ptMinTrackSize.x=std::min(self->px(355),areaSpan(area.left,area.right,640));
-            info->ptMinTrackSize.y=std::min(self->px(300),areaSpan(area.top,area.bottom,440));
+            info->ptMinTrackSize.y=std::min(self->px(self->minimumHeight()),areaSpan(area.top,area.bottom,440));
             return TRUE;
         }
         if(msg==WM_DPICHANGED&&l) {
@@ -706,6 +709,9 @@ private:
     }
 };
 
+#include "startup_guide.hpp"
+#include "verse_card_icon.inl"
+
 class Reader {
 public:
     HWND window=nullptr;
@@ -730,6 +736,18 @@ public:
         }
         return app?app->on(msg,w,l):DefWindowProcW(hwnd,msg,w,l);
     }
+    void guide(bool onStartup) {
+        const bool hidden=iniRead(settings,L"hideGuide")==L"1";
+        if(onStartup&&hidden) return;
+        const HWND before=GetFocus();
+        const bool next=showStartupGuide(instance,window,hidden);
+        focusIfUseful(before);
+        if(hidden==next) return;
+        std::error_code ec;
+        if(!settings.empty()) fs::create_directories(settings.parent_path(),ec);
+        if(settings.empty()||ec||!WritePrivateProfileStringW(L"reader",L"hideGuide",next?L"1":L"0",settings.c_str()))
+            setStatus(L"Pilihan panduan belum tersimpan. Aplikasi tetap bisa digunakan.");
+    }
     bool key(const MSG& msg) {
         if(msg.message!=WM_KEYDOWN || (msg.hwnd!=window && !IsChild(window,msg.hwnd))) return false;
         bool ctrl=(GetKeyState(VK_CONTROL)&0x8000)!=0;
@@ -743,6 +761,7 @@ public:
             case bible::MenuShortcut::OpenRecent: recentMenu(); return true;
             case bible::MenuShortcut::None: break;
         }
+        if(ctrl&&shift&&!alt&&msg.wParam=='G') { if(!repeat) verseCard(); return true; }
         if(ctrl&&msg.wParam=='K') { focusFind(); return true; }
         if(ctrl&&msg.wParam=='C'&&GetFocus()!=query) { copy(); return true; }
         if(ctrl&&(msg.wParam==VK_OEM_PLUS||msg.wParam==VK_ADD)) { fontChange(1); return true; }
@@ -764,7 +783,7 @@ private:
     HWND booksLabel=nullptr,chaptersLabel=nullptr,passage=nullptr,reader=nullptr,prevChapter=nullptr,nextChapter=nullptr;
     HWND searchLabel=nullptr,query=nullptr,scope=nullptr,searchButton=nullptr,findPrevious=nullptr,findNext=nullptr,searchAll=nullptr;
     HWND results=nullptr,openResultButton=nullptr,closeResults=nullptr,status=nullptr,source=nullptr,tooltips=nullptr;
-    std::array<HWND,7> buttons{};
+    std::array<HWND,8> buttons{};
     std::array<HICON,7> icons{};
     HWND readModeToggle=nullptr;
     HMENU viewMenu=nullptr;
@@ -948,7 +967,9 @@ private:
         AppendMenuW(bahan,MF_SEPARATOR,0,nullptr);
         AppendMenuW(bahan,MF_STRING,ID_RELATED,L"Ayat Terkait…");
         AppendMenuW(bahan,MF_STRING,ID_BULK_REFS,L"Kumpulkan Rujukan…");
-        AppendMenuW(bahan,MF_STRING,ID_VERSE_CARD,L"Buat Kartu Ayat…");
+        AppendMenuW(bahan,MF_STRING,ID_VERSE_CARD,L"Buat Kartu Ayat...\tCtrl+Shift+G");
+        AppendMenuW(help,MF_STRING,ID_GUIDE,L"&Panduan cepat...");
+        AppendMenuW(help,MF_SEPARATOR,0,nullptr);
         AppendMenuW(help,MF_STRING,ID_ABOUT,L"Tentang & sumber teks");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(file),L"&Alkitab");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(view),L"&Tampilan");
@@ -1000,6 +1021,7 @@ private:
         status=child(L"STATIC",L"",SS_LEFTNOWORDWRAP|SS_CENTERIMAGE,ID_STATUS);
         source=child(L"STATIC",L"",SS_RIGHT|SS_CENTERIMAGE,ID_SOURCE);
         if(!reader||!booksBox||!chaptersBox||!edition||!query||!status||!results) return false;
+        if(!SetWindowSubclass(reader,cardReaderProc,ID_VERSE_CARD,reinterpret_cast<DWORD_PTR>(this))) return false;
         if(rich) {
             SendMessageW(reader,EM_SETBKGNDCOLOR,0,paper);
             SendMessageW(reader,EM_EXLIMITTEXT,0,2000000);
@@ -1054,12 +1076,14 @@ private:
         }
         int s=px(22);
         int x=(r.left+r.right-s)/2, y=r.top+px(2);
-        if(icons[i]) DrawIconEx(dc,x,y,icons[i],s,s,0,nullptr,DI_NORMAL);
+        if(i==7) drawVerseCardIcon(dc,x,y,s);
+        else if(icons[i]) DrawIconEx(dc,x,y,icons[i],s,s,0,nullptr,DI_NORMAL);
         else drawGlyph(dc,i,x,y,s);
         RECT tr{r.left+px(2),r.top+px(23),r.right-px(2),r.bottom-px(1)};
         auto old=ui?SelectObject(dc,ui):nullptr;
         SetBkMode(dc,TRANSPARENT); SetTextColor(dc,RGB(255,255,255));
-        DrawTextW(dc,toolNames[i],-1,&tr,DT_CENTER|DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);
+        const auto* caption=i==7&&tr.right-tr.left<px(62)?L"Kartu":toolNames[i];
+        DrawTextW(dc,caption,-1,&tr,DT_CENTER|DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);
         if(old) SelectObject(dc,old);
         if(d.itemState&ODS_FOCUS) { InflateRect(&edge,-px(2),-px(2)); DrawFocusRect(dc,&edge); }
     }
@@ -1100,9 +1124,10 @@ private:
         const int readingWidth=w-readingX-m;
         const bool wrapSearch=w<px(570);
         const int yTop=px(54), topList=px(102), ySearch=h-px(wrapSearch?85:57), topBottom=ySearch-gap;
-        const int buttonStep=std::min(px(65),std::max(3,(w-2*m)/static_cast<int>(buttons.size())));
+        const int extra=std::min(px(15),std::max(0,w-2*m-px(520)));
+        const int buttonStep=std::min(px(65),std::max(3,(w-2*m-extra)/static_cast<int>(buttons.size())));
         for(size_t i=0;i<buttons.size();++i)
-            resize(buttons[i],m+static_cast<int>(i)*buttonStep,px(4),std::min(px(62),buttonStep-2),px(36));
+            resize(buttons[i],m+static_cast<int>(i)*buttonStep,px(4),std::min(px(62),buttonStep-2)+(i==7?extra:0),px(36));
         const int editionX=w-px(204), editionLabelX=w-px(246);
         const int modeW=px(93), modeX=editionLabelX-gap-modeW;
         const bool showMode=modeX>=bookX+px(37);
@@ -2331,12 +2356,16 @@ private:
         else if(!panel.outcome.empty()) setStatus(panel.outcome);
         focusIfUseful(before);
     }
-    void verseCard() {
+    #include "verse_card_context.inl"
+    void verseCard(std::optional<size_t> focus=std::nullopt) {
         if(!active||active->demo) {
             setStatus(L"Buka edisi Alkitab yang terpasang untuk membuat kartu ayat."); return;
         }
         std::vector<size_t> ids;
-        if(!showingResults&&!spans.empty()) {
+        if(focus) {
+            if(*focus>=data.verses.size()) { setStatus(L"Ayat tidak tersedia."); return; }
+            ids.push_back(*focus);
+        } else if(!showingResults&&!spans.empty()) {
             DWORD first=0,last=0;
             SendMessageW(reader,EM_GETSEL,reinterpret_cast<WPARAM>(&first),reinterpret_cast<LPARAM>(&last));
             if(first>last) std::swap(first,last);
@@ -2454,7 +2483,8 @@ private:
             case ID_EDITION_COMPARE: compareEditions(); break;
             case ID_RELATED: relatedVerses(); break;
             case ID_BULK_REFS: bulkReferences(); break;
-            case ID_VERSE_CARD: verseCard(); break;
+            case ID_TOOLS+7: case ID_VERSE_CARD: verseCard(); break;
+            case ID_GUIDE: guide(false); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;
         }
@@ -2462,7 +2492,7 @@ private:
 };
 }
 
-int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR,int show) {
+int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR arguments,int show) {
     applyDpiAwareness();
     INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_STANDARD_CLASSES|ICC_WIN95_CLASSES};
     InitCommonControlsEx(&controls);
@@ -2492,6 +2522,10 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR,int show) {
         areaOrigin(first.left,area.left,area.right,preferredW),
         areaOrigin(first.top,area.top,area.bottom,preferredH),preferredW,preferredH,SWP_NOACTIVATE|SWP_NOZORDER);
     ShowWindow(win,show); UpdateWindow(win);
+    // Hidden/background launches and explicit unattended runs should never get
+    // stuck behind a prompt or change the user's preference for the next launch.
+    if(IsWindowVisible(win)&&!IsIconic(win)&&(!arguments||std::wstring_view(arguments)!=L"--no-guide"))
+        app.guide(true);
     MSG msg{};
     BOOL rc;
     while((rc=GetMessageW(&msg,nullptr,0,0))>0) {

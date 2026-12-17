@@ -37,7 +37,7 @@ $tab=[string][char]9
 
 function Start-Reader([string]$exe,[string]$profile){
  $start=[Diagnostics.ProcessStartInfo]::new()
- $start.FileName=$exe; $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+ $start.FileName=$exe; $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden; $start.Arguments='--no-guide'
  $start.WorkingDirectory=[IO.Path]::GetTempPath(); $start.UseShellExecute=$false
  $start.EnvironmentVariables['LOCALAPPDATA']=$profile
  $script:p=[Diagnostics.Process]::Start($start)

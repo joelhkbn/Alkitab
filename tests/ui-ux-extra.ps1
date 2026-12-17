@@ -26,7 +26,7 @@ function Start-Reader {
  $start.FileName=$binaryPath
  $start.UseShellExecute=$false
  $start.EnvironmentVariables['LOCALAPPDATA']=$profile
- $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+ $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden; $start.Arguments='--no-guide'
  $start.WorkingDirectory=[IO.Path]::GetTempPath()
  $script:p=[Diagnostics.Process]::Start($start)
  foreach($i in 1..44){

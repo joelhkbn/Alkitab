@@ -21,7 +21,7 @@ try {
  $start=[Diagnostics.ProcessStartInfo]::new()
  $start.FileName=$binary
  $start.UseShellExecute=$false
- $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+ $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden; $start.Arguments='--no-guide'
  $start.EnvironmentVariables['LOCALAPPDATA']=Join-Path $clone 'qa-profile'
  $p=[Diagnostics.Process]::Start($start)
  try {

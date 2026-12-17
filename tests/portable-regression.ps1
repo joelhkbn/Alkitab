@@ -37,7 +37,7 @@ try {
  $start=[Diagnostics.ProcessStartInfo]::new()
  $start.FileName=$binary
  $start.UseShellExecute=$false
- $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+ $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden; $start.Arguments='--no-guide'
  $start.EnvironmentVariables['LOCALAPPDATA']=Join-Path $dir 'qa-profile'
  $start.WorkingDirectory=$outer
  $p=[Diagnostics.Process]::Start($start)

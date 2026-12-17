@@ -100,7 +100,7 @@ public sealed class BibleStudyDesktop : IDisposable {
    var info=new Startup(); info.size=(uint)Marshal.SizeOf(typeof(Startup));
    info.desktop=desktopSpec; info.flags=1; info.show=5;
    ProcessInfo result;
-   if(!CreateProcessW(exe,new StringBuilder("\""+exe+"\""),IntPtr.Zero,IntPtr.Zero,false,0x400,memory,temp,ref info,out result))
+   if(!CreateProcessW(exe,new StringBuilder("\""+exe+"\" --no-guide"),IntPtr.Zero,IntPtr.Zero,false,0x400,memory,temp,ref info,out result))
     throw new Win32Exception(Marshal.GetLastWin32Error(),"Launching alkitab on isolated desktop");
    try {return Process.GetProcessById((int)result.pid);}
    finally {CloseHandle(result.thread);CloseHandle(result.process);}

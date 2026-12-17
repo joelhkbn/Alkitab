@@ -1,4 +1,4 @@
-﻿param([string]$Binary=(Join-Path $PSScriptRoot '..\build\Alkitab-Klasik.exe'), [string]$SaveSamplesDirectory)
+﻿param([string]$Binary=(Join-Path $PSScriptRoot '..\build\Alkitab-Klasik.exe'), [string]$SaveSamplesDirectory, [string]$CaptureDirectory)
 $ErrorActionPreference='Stop'
 # Big QA: private Win32 desktop, own process handles only; temporary LocalAppData.
 # No real clipboard operations, global input, user settings, or network.
@@ -22,6 +22,7 @@ public sealed class BibleVerseCardDesktop : IDisposable {
  }
  [StructLayout(LayoutKind.Sequential)]
  struct ProcessInfo { public IntPtr process,thread; public uint pid,tid; }
+ [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
  public delegate bool Enumerate(IntPtr w,IntPtr state);
  [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
  static extern IntPtr CreateDesktopW(string name,IntPtr device,IntPtr mode,uint flags,uint access,IntPtr sa);
@@ -37,6 +38,8 @@ public sealed class BibleVerseCardDesktop : IDisposable {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassNameW(IntPtr w,StringBuilder b,int n);
  [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr hwnd);
  [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr w);
+ [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w,out Rect r);
+ [DllImport("user32.dll",SetLastError=true)] static extern bool PrintWindow(IntPtr hwnd,IntPtr dc,uint flags);
  [DllImport("user32.dll",EntryPoint="SendMessageTimeoutW",CharSet=CharSet.Unicode)]
  static extern IntPtr SendText(IntPtr w,uint m,IntPtr a,StringBuilder b,uint f,uint t,out IntPtr result);
  [DllImport("user32.dll",EntryPoint="SendMessageTimeoutW",SetLastError=true)]
@@ -91,7 +94,7 @@ public sealed class BibleVerseCardDesktop : IDisposable {
   if(failure!=null) throw new InvalidOperationException("Isolated desktop operation failed",failure);
   return result;
  }
- public Process Launch(string exe,string profile) {
+ public Process Launch(string exe,string profile, bool skipGuide=true) {
   string sys=Environment.GetEnvironmentVariable("SystemRoot");
   string temp=System.IO.Path.GetTempPath();
   string env="LOCALAPPDATA="+profile+"\0SystemRoot="+sys+"\0TEMP="+temp+"\0TMP="+temp+"\0WINDIR="+sys+"\0\0";
@@ -100,7 +103,7 @@ public sealed class BibleVerseCardDesktop : IDisposable {
    var info=new Startup(); info.size=(uint)Marshal.SizeOf(typeof(Startup));
    info.desktop=desktopSpec; info.flags=1; info.show=5;
    ProcessInfo result;
-   if(!CreateProcessW(exe,new StringBuilder("\""+exe+"\""),IntPtr.Zero,IntPtr.Zero,false,0x400,memory,temp,ref info,out result))
+   if(!CreateProcessW(exe,new StringBuilder("\""+exe+"\""+(skipGuide ? " --no-guide" : "")),IntPtr.Zero,IntPtr.Zero,false,0x400,memory,temp,ref info,out result))
     throw new Win32Exception(Marshal.GetLastWin32Error(),"Launching alkitab on isolated desktop");
    try {return Process.GetProcessById((int)result.pid);}
    finally {CloseHandle(result.thread);CloseHandle(result.process);}
@@ -128,6 +131,16 @@ public sealed class BibleVerseCardDesktop : IDisposable {
   });
  }
  public int Id(IntPtr w) {return Within(() => GetDlgCtrlID(w));}
+ public int[] Extent(IntPtr w) {
+  return Within(() => { Rect r; if(!GetWindowRect(w,out r))throw new Exception("Cannot determine isolated window rectangle");
+   return new int[]{r.Right-r.Left,r.Bottom-r.Top}; });
+ }
+ public void Print(IntPtr w,IntPtr dc) {
+  Within(() => {
+   if(!PrintWindow(w,dc,2)&&!PrintWindow(w,dc,0))throw new Win32Exception(Marshal.GetLastWin32Error(),"PrintWindow on isolated test app");
+   return 0;
+  });
+ }
  public bool Enabled(IntPtr w) { return Within(() => IsWindowEnabled(w)); }
  public string Kind(IntPtr w) {return Within(() => {var b=new StringBuilder(80);GetClassNameW(w,b,b.Capacity);return b.ToString();});}
  public string Text(IntPtr w) {
@@ -205,14 +218,72 @@ function Switch-Edition($app,[int]$index,[string]$edition){
 }
 function Open-Panel($app,[int]$command,[string]$title){
  $desktop.Post($app.Window,0x111,$command,[IntPtr]::Zero)
- foreach($n in 1..75){
+ $w=Wait-Panel $app $title
+ if($w -ne [IntPtr]::Zero){return $w}
+ throw "Expected '$title' did not appear. Reader status: $(Status $app)"
+}
+function Wait-Panel($app,[string]$title,[int]$tries=75){
+ foreach($n in 1..$tries){
   foreach($w in $desktop.Windows($app.Process.Id)){
    if($desktop.Kind($w) -eq '#32770' -and $desktop.Text($w) -ceq $title){return $w}
   }
-  if($app.Process.HasExited){throw "App stopped while opening test panel command $command."}
+  if($app.Process.HasExited){throw "App stopped while opening isolated test panel '$title'."}
   Start-Sleep -Milliseconds 90
  }
- throw "Expected '$title' did not appear. Reader status: $(Status $app)"
+ return [IntPtr]::Zero
+}
+# Native menu navigation uses only the app-owned test HWND, never global inputs.
+function Activate-ContextCard($app,[string]$label){
+ $menu=[IntPtr]::Zero
+ foreach($n in 1..25){
+  $menu=@($desktop.Windows($app.Process.Id) | Where-Object {$desktop.Kind($_) -eq '#32768'}) | Select-Object -First 1
+  if($menu){break}
+  Start-Sleep -Milliseconds 70
+ }
+ if(!$menu){throw "$label did not open a native popup."}
+ Check ($menu -ne [IntPtr]::Zero) "$label opens a native popup" | Out-Host
+ $desktop.Post($app.Window,0x102,0x6b,[IntPtr]::Zero) # WM_CHAR k invokes &Kartu.
+ $panel=Wait-Panel $app 'Buat Kartu Ayat' 25
+ if($panel -eq [IntPtr]::Zero){
+  $desktop.Post($app.Window,0x1f,0,[IntPtr]::Zero)
+  throw "$label menu item did not open Kartu Ayat."
+ }
+ return $panel
+}
+function Verse-ClientPoint([IntPtr]$reader,[string]$number){
+ $body=$desktop.Text($reader).Replace("`r`n","`r").Replace("`n","`r")
+ $marker="`r$number  "
+ $index=$body.IndexOf($marker,[StringComparison]::Ordinal)
+ if($index -lt 0){throw "Verse $number not found for pointer test."}
+ # Rich Edit 3+ supports backward-compatible packed client coords from the Rich Edit 2 form.
+ $xy=$desktop.Send($reader,0xd6,$index+$marker.Length+1,[IntPtr]::Zero)
+ $x=$xy -band 0xffff
+ $y=($xy -shr 16) -band 0xffff
+ $extent=$desktop.Extent($reader)
+ if($x -ge ($extent[0]-2) -or $y -ge ($extent[1]-4)){throw "Verse $number not visible at test coordinates ($x,$y)."}
+ [IntPtr]((($y+3) -shl 16) -bor ($x+1))
+}
+
+function Save-WindowCapture([IntPtr]$window,[string]$path){
+ if(Test-Path -LiteralPath $path){throw "Will not overwrite screenshot: $path"}
+ $extent=$desktop.Extent($window)
+ if($extent[0] -lt 40 -or $extent[1] -lt 40 -or $extent[0] -gt 4000 -or $extent[1] -gt 4000){
+  throw "Unusable test window extent $($extent -join ' x ')"
+ }
+ $bitmap=[Drawing.Bitmap]::new($extent[0],$extent[1])
+ $g=[Drawing.Graphics]::FromImage($bitmap)
+ try {
+  $dc=$g.GetHdc()
+  try {$desktop.Print($window,$dc)} finally {$g.ReleaseHdc($dc)}
+  $colors=[Collections.Generic.HashSet[int]]::new()
+  for($x=8;$x -lt $bitmap.Width;$x+=13){
+   for($y=8;$y -lt $bitmap.Height;$y+=13){
+    [void]$colors.Add($bitmap.GetPixel($x,$y).ToArgb())
+   }
+  }
+  if($colors.Count -lt 4){throw "PrintWindow produced a blank capture: $path"}
+  $bitmap.Save($path,[Drawing.Imaging.ImageFormat]::Png)
+ } finally {$g.Dispose();$bitmap.Dispose()}
 }
 function Dialog-Labels([IntPtr]$window){
  ($desktop.Children($window) | Where-Object {$desktop.Kind($_) -eq 'Static'} |
@@ -247,6 +318,10 @@ function Edit-Size([IntPtr]$panel,[int]$id,[string]$value){
  [void]$desktop.Send($panel,0x111,($id -bor (0x300 -shl 16)),$control)
 }
 function Export-Enabled([IntPtr]$panel){$desktop.Enabled((Control $panel 2175))}
+function Shares-Enabled([IntPtr]$panel,[bool]$expected){
+ foreach($id in 2186,2187,2188){if($desktop.Enabled((Control $panel $id)) -ne $expected){return $false}}
+ return $true
+}
 function Card-Status([IntPtr]$panel){$desktop.Text((Control $panel 2176))}
 function Check-Size([IntPtr]$panel,[int]$w,[int]$h,[string]$label){
  $pattern='(?<!\d)'+$w+'\s*[x×]\s*'+$h+'\s*piksel'
@@ -315,7 +390,23 @@ try {
  $reader=Control $app.Window 1008
  $originalText=$desktop.Text($reader)
  $originalStatus=Status $app
- $panel=Open-Card $app
+ $quickTool=Control $app.Window 1107
+ Check (($desktop.Kind($quickTool) -eq 'Button') -and $desktop.Enabled($quickTool) -and
+        ($desktop.Text($quickTool) -match 'Kartu Ayat')) 'toolbar button has accessible Kartu Ayat name'
+ if($CaptureDirectory){
+  Add-Type -AssemblyName System.Drawing
+  $captures=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CaptureDirectory)
+  if(Test-Path -LiteralPath $captures){throw 'Choose a new directory for isolated UI screenshots.'}
+  [void][IO.Directory]::CreateDirectory($captures)
+  Save-WindowCapture $app.Window (Join-Path $captures 'Alkitab-Klasik-Toolbar.png')
+ }
+ $desktop.Post($quickTool,0xf5,0,[IntPtr]::Zero) # BM_CLICK, only in the private desktop.
+ $panel=Wait-Panel $app 'Buat Kartu Ayat'
+ if($panel -eq [IntPtr]::Zero){throw 'Native Kartu Ayat toolbar click did not open its panel.'}
+ Check ($panel -ne [IntPtr]::Zero) 'native toolbar click opens Kartu Ayat with an immediate preview'
+ if($CaptureDirectory){
+  Save-WindowCapture $panel (Join-Path $captures 'Alkitab-Klasik-Kartu-Ayat.png')
+ }
  Check ((Dialog-Labels $panel) -match 'Yohanes 3:16\s*·\s*AYT') 'current verse makes a card with exact source edition'
  Check-Size $panel 1080 1920 'default 9:16'
  Check ($desktop.Text((Control $panel 2171)) -ceq 'Sketsa') 'default card uses Sketsa, independent of reader colors'
@@ -325,21 +416,22 @@ try {
   @('3:4',1080,1440),@('4:3',1440,1080),@('4:5',1080,1350))
  for($i=0;$i -lt $presets.Count;$i++){
   $entry=$presets[$i]
-  Select-Combo $panel 2170 $i
-  Check (!(Export-Enabled $panel)) "switch to $($entry[0]) prevents exporting stale preview"
-  Click $panel 2174
-  Check-Size $panel $entry[1] $entry[2] "preset $($entry[0])"
-  Check ((Export-Enabled $panel) -and (Card-Status $panel) -match 'Pratinjau siap') "preset $($entry[0]) ready after refresh"
+  $ratioId=2180+$i
+  $desktop.Post((Control $panel $ratioId),0xf5,0,[IntPtr]::Zero)
+  foreach($attempt in 1..25){
+   if($desktop.Send((Control $panel 2170),0x147,0,[IntPtr]::Zero) -eq $i){break}
+   Start-Sleep -Milliseconds 70
+  }
+  Check ($desktop.Send((Control $panel 2170),0x147,0,[IntPtr]::Zero) -eq $i) "quick ratio $($entry[0]) synchronizes size selector"
+  Check-Size $panel $entry[1] $entry[2] "quick ratio $($entry[0])"
+  Check ((Export-Enabled $panel) -and (Card-Status $panel) -match 'Pratinjau siap') "quick ratio $($entry[0]) refreshes without extra clicks"
  }
  foreach($i in 0..1){
   Select-Combo $panel 2171 $i
-  Click $panel 2174
-  Check ((Export-Enabled $panel) -and ($desktop.Text((Control $panel 2171)) -ceq @('Terang','Klasik')[$i])) 'prior theme still works'
+  Check ((Export-Enabled $panel) -and ($desktop.Text((Control $panel 2171)) -ceq @('Terang','Klasik')[$i])) 'prior theme still works without manual refresh'
  }
  Select-Combo $panel 2171 2
- Check (!(Export-Enabled $panel)) 'theme change invalidates previous preview'
- Click $panel 2174
- Check ((Export-Enabled $panel)) 'theme refresh enables PNG export without opening the file dialog'
+ Check ((Export-Enabled $panel) -and (Card-Status $panel) -match 'Pratinjau siap') 'theme refreshes PNG immediately without opening the file dialog'
 
  Select-Combo $panel 2171 3
  Click $panel 2174
@@ -347,16 +439,17 @@ try {
  $themeNames=@('Kertas Lawas','Catatan Stabilo','Serif Editorial','Ilustrasi Hangat','Buku Spiral')
  for($theme=0;$theme -lt $themeNames.Count;$theme++){
   Select-Combo $panel 2171 ($theme+4)
-  Check ((!(Export-Enabled $panel)) -and ($desktop.Text((Control $panel 2171)) -ceq $themeNames[$theme])) "select $($themeNames[$theme]) and invalidate stale image"
-  Click $panel 2174
-  Check ((Export-Enabled $panel) -and (Card-Status $panel) -match 'Pratinjau siap') "$($themeNames[$theme]) ready from the same verse"
+  Check (($desktop.Text((Control $panel 2171)) -ceq $themeNames[$theme]) -and
+         (Export-Enabled $panel) -and (Card-Status $panel) -match 'Pratinjau siap') "$($themeNames[$theme]) updates immediately from the same verse"
  }
  Select-Combo $panel 2170 6
  Check ($desktop.Enabled((Control $panel 2172)) -and $desktop.Enabled((Control $panel 2173))) 'custom ratio exposes enabled inputs'
  Edit-Size $panel 2172 '0'
  Edit-Size $panel 2173 '5'
+ Check (!(Export-Enabled $panel) -and (Shares-Enabled $panel $false)) 'invalid custom edits disable export and sharing immediately'
  Click $panel 2174
- Check (!(Export-Enabled $panel) -and (Card-Status $panel) -notmatch 'Pratinjau siap') 'invalid custom ratio cannot export a stale image'
+ Check (!(Export-Enabled $panel) -and (Shares-Enabled $panel $false) -and
+        (Card-Status $panel) -notmatch 'Pratinjau siap') 'invalid custom ratio cannot export/share a stale image'
  Edit-Size $panel 2172 '7'
  Click $panel 2174
  $ratioLabel=Dialog-Labels $panel
@@ -369,16 +462,46 @@ try {
  Click $panel 2174
  Check (!(Export-Enabled $panel) -and (Card-Status $panel) -notmatch 'Pratinjau siap') 'oversize custom pixels rejected'
  Edit-Size $panel 2172 '1024'
- Click $panel 2174
+ foreach($attempt in 1..45){
+  if((Export-Enabled $panel) -and (Shares-Enabled $panel $true)){break}
+  Start-Sleep -Milliseconds 70
+ }
  Check-Size $panel 1024 800 'explicit custom pixels'
- Check ((Export-Enabled $panel)) 'valid explicit dimensions enable export'
+ Check ((Export-Enabled $panel) -and (Shares-Enabled $panel $true)) 'stable valid dimensions refresh and enable PNG and all share controls'
  Close-Panel $app $panel
  Check (($desktop.Text($reader) -ceq $originalText) -and ((Status $app) -ceq $originalStatus)) 'closing card leaves actual current passage and body unchanged'
 
  Find-Passage $app 'Yoh 3:21-23'
  Select-ReaderSpan $app ("`r21  ") ("`r23  ")
- $panel=Open-Card $app
- Check ((Dialog-Labels $panel) -match 'Yohanes 3:21[–-]23\s*·\s*AYT') 'explicit selection crossing a pericope captures actual verse endpoints'
+ $selectionBefore=$desktop.Send($reader,0xb0,0,[IntPtr]::Zero) # EM_GETSEL packed form, test chapter < 64K.
+ $desktop.Post($quickTool,0xf5,0,[IntPtr]::Zero)
+ $panel=Wait-Panel $app 'Buat Kartu Ayat'
+ if($panel -eq [IntPtr]::Zero){throw 'Toolbar did not open card for selected passage.'}
+ Check ((Dialog-Labels $panel) -match 'Yohanes 3:21[–-]23\s*·\s*AYT') 'toolbar preserves selected endpoints even across a pericope'
+ Close-Panel $app $panel
+ Check ($desktop.Send($reader,0xb0,0,[IntPtr]::Zero) -eq $selectionBefore) 'closing toolbar card preserves exact reader selection'
+
+ $desktop.Post($reader,0x7b,$reader.ToInt32(),[IntPtr](-1)) # WM_CONTEXTMENU keyboard invocation.
+ $panel=Activate-ContextCard $app 'reader keyboard context'
+ Check ((Dialog-Labels $panel) -match 'Yohanes 3:21[–-]23\s*·\s*AYT') 'keyboard context action uses exact selected verse endpoints'
+ Close-Panel $app $panel
+
+ foreach($case in @(@('22','Yohanes 3:21[–-]23','right-click inside the selection uses the selected range'),
+                     @('20','Yohanes 3:20','right-click outside the selection uses the clicked verse'))){
+  $point=Verse-ClientPoint $reader $case[0]
+  $desktop.Post($reader,0x204,2,$point) # WM_RBUTTONDOWN, MK_RBUTTON.
+  $desktop.Post($reader,0x205,0,$point) # WM_RBUTTONUP; production subclass opens the context menu.
+  $panel=Activate-ContextCard $app ('pointer context on verse '+$case[0])
+  Check ((Dialog-Labels $panel) -match ($case[1]+'\s*·\s*AYT')) $case[2]
+  Close-Panel $app $panel
+  Check ($desktop.Send($reader,0xb0,0,[IntPtr]::Zero) -eq $selectionBefore) ('right-clicking verse '+$case[0]+' preserves the exact reader selection')
+ }
+ [void]$desktop.Send($reader,0xb1,($selectionBefore -band 0xffff),[IntPtr]($selectionBefore -band 0xffff))
+ $point=Verse-ClientPoint $reader '20'
+ $desktop.Post($reader,0x204,2,$point)
+ $desktop.Post($reader,0x205,0,$point)
+ $panel=Activate-ContextCard $app 'pointer context with no active highlight'
+ Check ((Dialog-Labels $panel) -match 'Yohanes 3:20\s*·\s*AYT') 'right-click with no active highlight uses the clicked verse'
  Close-Panel $app $panel
 
  Select-ReaderSpan $app 'Yohanes Bersaksi tentang Yesus'

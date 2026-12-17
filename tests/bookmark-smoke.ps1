@@ -16,7 +16,7 @@ $failures=0
 function Start-Reader {
  $launch=[Diagnostics.ProcessStartInfo]::new()
  $launch.FileName=$binaryPath
- $launch.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+ $launch.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden; $launch.Arguments='--no-guide'
  $launch.WorkingDirectory=[IO.Path]::GetTempPath()
  $launch.UseShellExecute=$false
  $launch.EnvironmentVariables['LOCALAPPDATA']=$profile

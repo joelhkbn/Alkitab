@@ -1,8 +1,12 @@
 ALKITAB KLASIK - BUILD PREVIEW 0.1
 Windows x64. Portable; tidak perlu installer, akun, atau koneksi internet.
 
-1. Ekstrak seluruh isi ZIP. Jangan jalankan EXE langsung dari dalam ZIP.
-2. Buka Alkitab-Klasik.exe. Biarkan folder data di samping EXE.
+1. Buka Alkitab-Klasik.exe dari folder build proyek atau folder hasil
+   ekstraksi. Biarkan folder data di samping EXE.
+2. Baca Panduan cepat. Jika ingin langsung membaca di lain waktu,
+   centang Jangan tampilkan lagi lalu tekan Mulai baca. Panduan bisa
+   dibuka kapan saja lewat Info > Panduan cepat. Hapus centang dan
+   tekan Mulai baca untuk memunculkannya lagi saat aplikasi dibuka.
 3. Pilih edisi, kitab, dan pasal. Gunakan Ctrl+K untuk pencarian atau
    referensi seperti Kej 1:3. Tombol Salin menyalin ayat beserta rujukan.
 4. Saat membaca, tekan Ctrl+D untuk menyimpan atau melepas penanda. Buka
@@ -66,16 +70,24 @@ Menu Bahan
   data\CROSSREFS-NOTICE.txt. Sumber data berupa rujukan dan skor, bukan
   tafsiran. Paket demo sumber tidak menyertakan data tersebut.
 
-- Buat Kartu Ayat: sorot ayat di panel bacaan atau buka rujukan rentang,
-  lalu pilih Bahan > Buat Kartu Ayat. Gaya awal Sketsa, rasio 9:16.
+- Klik kanan satu ayat > Buat Kartu Ayat. Untuk rentang ayat, sorot
+  teksnya lalu klik kanan di dalam sorotan. Bisa juga lewat ikon Kartu
+  Ayat di bawah menu, Ctrl+Shift+G atau Bahan > Buat Kartu Ayat.
+  Pratinjau langsung muncul. Gaya awal Sketsa, rasio 9:16.
   Pilihan lain: Kertas Lawas, Catatan Stabilo, Serif Editorial,
   Ilustrasi Hangat, dan Buku Spiral. Kredit desain dan sumber ayat
   tercantum terpisah di bagian bawah setiap gambar.
   Sapuan pada Catatan Stabilo memilih frasa ayat secara otomatis.
-  Pilih rasio dan gaya lain bila perlu, tekan Perbarui pratinjau, periksa
-  pratinjau, lalu pilih Simpan PNG. Judul perikop bukan bagian dari
+  Pilih rasio 16:9, 9:16, 1:1, 3:4, 4:3, 4:5 atau ukuran khusus. Ganti
+  gaya bila perlu; gambar dan dimensi diperbarui otomatis. Periksa lalu
+  pilih Simpan PNG atau Salin gambar. Judul perikop bukan bagian dari
   gambar. Teks terlalu panjang tidak dipotong; pilih ayat lebih sedikit
   atau ukuran lain. Penulisan gambar hanya dilakukan ke lokasi pilihan.
+- WhatsApp Web, Facebook dan X menyalin gambar lalu membuka situsnya.
+  Pilih chat atau postingan, tekan Ctrl+V dan periksa sebelum mengirim.
+  Instagram: simpan PNG dan pilih file tadi saat membuat postingan.
+  Bila tempel tidak tersedia, gunakan opsi lampirkan gambar PNG.
+  Aplikasi tidak mengunggah atau mengirim otomatis.
 - Kartu yang memakai AYT untuk penggunaan nonkomersial. Ikuti kredit
   edisi yang tercantum pada kartu dan data\NOTICES.txt.
 

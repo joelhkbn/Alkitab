@@ -1,6 +1,7 @@
 #include "verse_card_render.hpp"
 
 #include <objidl.h>
+#include <objbase.h>
 #include <gdiplus.h>
 
 #include <algorithm>
@@ -783,6 +784,16 @@ bool draw_preview(HDC target, const RECT& bounds, const Rendered& card) {
     return gfx.DrawImage(card.image_.get(), RectF(x, y, dw, dh)) == Ok;
 }
 
+namespace {
+#include "verse_card_share.inl"
+// Built-in Windows GDI+ PNG encoder (lossless).
+const CLSID png_encoder = {0x557cf406, 0x1a04, 0x11d3, {0x9a, 0x73, 0, 0, 0xf8, 0x1e, 0xf3, 0x2e}};
+}
+
+bool copy_image(HWND owner, const Rendered& card) {
+    return card.can_export() && copy_bitmap_to_clipboard(owner, *card.image_, png_encoder);
+}
+
 Result save_png(const Rendered& card, const std::filesystem::path& target) {
     if (card.status != Result::ok || !card.image_) return Result::invalid_input;
     if (!card.can_export()) return Result::export_disabled;
@@ -794,8 +805,6 @@ Result save_png(const Rendered& card, const std::filesystem::path& target) {
     const auto temporary = owned_temporary(full);
     if (temporary.empty()) return Result::save_failed;
 
-    // Built-in Windows GDI+ PNG encoder (lossless).
-    const CLSID png_encoder = {0x557cf406, 0x1a04, 0x11d3, {0x9a, 0x73, 0, 0, 0xf8, 0x1e, 0xf3, 0x2e}};
     if (card.image_->Save(temporary.c_str(), &png_encoder, nullptr) == Ok &&
         MoveFileExW(temporary.c_str(), full.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
         return Result::ok;

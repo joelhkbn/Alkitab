@@ -12,7 +12,7 @@ $profile=Join-Path ([IO.Path]::GetTempPath()) ('AlkitabReaderSoak-'+[Guid]::NewG
 $info=[Diagnostics.ProcessStartInfo]::new()
 $info.FileName=$path
 $info.UseShellExecute=$false
-$info.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+$info.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden; $info.Arguments='--no-guide'
 $info.EnvironmentVariables['LOCALAPPDATA']=$profile
 $p=[Diagnostics.Process]::Start($info)
 try {

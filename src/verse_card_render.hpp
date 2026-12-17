@@ -46,11 +46,13 @@ private:
     std::shared_ptr<Gdiplus::Bitmap> image_;
     bool export_allowed_ = false;
     friend Rendered render_card(const Card&, Theme);
+    friend bool copy_image(HWND, const Rendered&);
     friend bool draw_preview(HDC, const RECT&, const Rendered&);
     friend Result save_png(const Rendered&, const std::filesystem::path&);
 };
 
 Rendered render_card(const Card& card, Theme theme = Theme::sketsa);
+bool copy_image(HWND owner, const Rendered& card);
 bool draw_preview(HDC target, const RECT& bounds, const Rendered& card);
 Result save_png(const Rendered& card, const std::filesystem::path& target);
 const wchar_t* result_message(Result status) noexcept;

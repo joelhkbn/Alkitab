@@ -18,7 +18,7 @@ function Start-Reader([string]$profile) {
  [void][IO.Directory]::CreateDirectory($profile)
  $start=[Diagnostics.ProcessStartInfo]::new()
  $start.FileName=$binaryPath
- $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+ $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden; $start.Arguments='--no-guide'
  $start.WorkingDirectory=$testRoot
  $start.UseShellExecute=$false
  $start.EnvironmentVariables['LOCALAPPDATA']=$profile

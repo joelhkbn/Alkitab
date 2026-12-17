@@ -7,7 +7,7 @@ $start.FileName=$full
 $start.UseShellExecute=$false
 $testHome=Join-Path (Split-Path -Parent $full) ('qa-profile-'+[Guid]::NewGuid().ToString('N'))
 $start.EnvironmentVariables['LOCALAPPDATA']=$testHome
-$start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+$start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden; $start.Arguments='--no-guide'
 $start.WorkingDirectory=[IO.Path]::GetTempPath()
 $p=[Diagnostics.Process]::Start($start)
 try {

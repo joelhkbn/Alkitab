@@ -65,7 +65,7 @@ $testHome=Join-Path ([IO.Path]::GetTempPath()) ('bible-geometry-'+[Guid]::NewGui
 $si=[Diagnostics.ProcessStartInfo]::new($path)
 $si.UseShellExecute=$false
 $si.EnvironmentVariables['LOCALAPPDATA']=$testHome
-$si.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
+$si.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden; $si.Arguments='--no-guide'
 $p=[Diagnostics.Process]::Start($si)
 $failed=$false
 try {
@@ -79,7 +79,7 @@ try {
  $ctl=@{}
  foreach($child in [BibleUi]::Kids($h)){$id=[BibleUi]::GetDlgCtrlID($child);if($id -ge 1000){$ctl[$id]=$child}}
  $dpi=[BibleGeom]::GetDpiForWindow($h)
- $labels=@{1006='Pasal sebelumnya';1007='Pasal berikutnya';1011='Cari';1012='Hasil sebelumnya';1013='Hasil berikutnya';1014='Cari Semua';1018='Tutup';1019='Buka ayat';1100='Kitab';1101='Cari';1102='Salin';1103='Penanda';1104='Riwayat';1105='A-';1106='A+'}
+ $labels=@{1006='Pasal sebelumnya';1007='Pasal berikutnya';1011='Cari';1012='Hasil sebelumnya';1013='Hasil berikutnya';1014='Cari Semua';1018='Tutup';1019='Buka ayat';1100='Kitab';1101='Cari';1102='Salin';1103='Penanda';1104='Riwayat';1105='A-';1106='A+';1107='Kartu Ayat'}
  foreach($id in $labels.Keys){
   $caption=[BibleUi]::Text($ctl[$id]).Replace([char]0x2212,[char]'-')
   if($caption -cne $labels[$id] -or ![BibleGeom]::TabStop($ctl[$id])){
@@ -112,7 +112,7 @@ try {
   [void][BibleGeom]::GetWindowRect($h,[ref]$outer)
   [void][BibleGeom]::GetClientRect($h,[ref]$c)
   $r=@{}
-  foreach($id in @(1004,1005,1008,1009,1010,1016,1017)+(1100..1106)){
+  foreach($id in @(1004,1005,1008,1009,1010,1016,1017)+(1100..1107)){
    if(!$ctl.ContainsKey($id)){throw "Missing control $id"}
    $r[$id]=[BibleGeom]::Bounds($h,$ctl[$id])
   }
@@ -143,7 +143,7 @@ try {
   }
   if($r[1008].r -gt $c.W -or $r[1008].b -gt $r[1009].t -or $r[1008].W -lt 260*$dpi/96 -or $r[1008].H -lt 140*$dpi/96){$f+='reader bounds or too small'}
   if($r[1016].r -gt $r[1017].l -or $r[1017].r -gt $c.W){$f+='status overlap'}
-  foreach($id in 1100..1106){if($r[$id].l -lt 0 -or $r[$id].r -gt $c.W){$f+="toolbar $id offscreen"}}
+  foreach($id in 1100..1107){if($r[$id].l -lt 0 -or $r[$id].r -gt $c.W){$f+="toolbar $id offscreen"}}
   if($pair[0] -eq $dimensions[1][0] -or $pair[0] -eq 1080 -or ($CompactProbe -and $pair[0] -gt 0 -and $pair[0] -lt 570*$dpi/96)){
    [BibleUi]::SetText($ctl[1009],'kasih')
    [void][BibleUi]::Send($h,0x111,1014,$ctl[1014])
