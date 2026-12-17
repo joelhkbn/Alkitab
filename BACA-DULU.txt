@@ -5,12 +5,22 @@ Windows x64. Portable; tidak perlu installer, akun, atau koneksi internet.
 2. Buka Alkitab-Klasik.exe. Biarkan folder data di samping EXE.
 3. Pilih edisi, kitab, dan pasal. Gunakan Ctrl+K untuk pencarian atau
    referensi seperti Kej 1:3. Tombol Salin menyalin ayat beserta rujukan.
-4. Lihat pemberitahuan lisensi di folder data. AYT disertakan untuk
-   penggunaan nonkomersial; distribusi komersial tidak diberi izin oleh
-   paket ini. Selalu pertahankan atribusi. Edisi lain punya lisensi sendiri.
-   Teks TB/TB2 tidak ada di paket.
-5. Build pengembangan ini belum ditandatangani penerbit. Jika Windows
-   menampilkan peringatan, jangan matikan fitur keamanan sistem.
+4. Posisi bacaan dan ukuran huruf disimpan di profil Windows ini.
+   Pengaturan tidak ikut terbawa saat folder dipindah ke komputer lain.
+
+Edisi dalam paket preview lengkap:
+- AYT: Alkitab Yang Terbuka, bahasa Indonesia, Perjanjian Lama dan Baru.
+- AGS: Alkitab Gratis untuk Semua, bahasa Indonesia, draf Perjanjian Baru saja.
+- WEB: World English Bible, bahasa Inggris, Perjanjian Lama dan Baru.
+Nomor ayat mengikuti edisi yang dipilih. TB dan TB2 tidak disertakan.
+Build dari kode sumber tanpa edisi di atas hanya menampilkan DEMO (teks uji).
+Untuk menyiapkan edisi penuh, lihat docs/DATA-SETUP.md di repo.
+
+Lisensi tiap edisi ada di data\NOTICES.txt. Pertahankan atribusi. AYT
+disertakan untuk penggunaan nonkomersial; paket ini tidak memberi izin
+distribusi komersial.
+Build pengembangan ini belum ditandatangani penerbit. Jika Windows
+menampilkan peringatan, jangan matikan fitur keamanan sistem.
 
 Sumber resmi AYT: https://ayt.co/hakcipta dan https://github.com/sabdacode/ayt
 Sumber AGS: https://www.ebible.org/Scriptures/details.php?id=indags

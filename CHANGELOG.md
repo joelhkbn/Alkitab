@@ -1,0 +1,13 @@
+# Perubahan Alkitab Klasik
+
+## Preview 0.1 • iterasi QA Windows
+
+- Pencarian menerima bentuk seperti `Yoh 3 ayat 16`, rentang dengan tanda pisah, dan rentang lintas pasal. Batas yang tidak ada di edisi aktif ditolak dengan pesan.
+- Mengganti kata, cakupan, pasal, atau edisi tidak lagi membuat tombol hasil berikutnya membuka hasil lama.
+- Aplikasi kembali ke ayat pertama yang sedang terlihat terakhir kali, dan mengingat ukuran huruf.
+- Penanda kini disimpan lokal per edisi dan tetap ada setelah aplikasi dibuka ulang. Ctrl+D menambah atau menghapus penanda untuk bagian yang sedang dibaca.
+- Jendela menyesuaikan area layar; label status edisi tidak saling tumpang tindih.
+- Paket portable membaca data hanya dari folder `data` sendiri. Paket tidak dibuat bila edisi yang dipin hilang atau berubah.
+- Checkout publik tetap hanya berisi kode dan teks demo; lihat panduan untuk menyiapkan edisi dari sumber masing-masing.
+
+Verifikasi saat rilis QA: uji reader, uji aplikasi Win32 dengan profil terisolasi, uji paket yang baru diekstrak, dan uji ukuran jendela pada laptop di 96 DPI. Skala 125–200% belum diuji pada display nyata.

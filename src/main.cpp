@@ -16,6 +16,7 @@
 #include <limits>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "reader.hpp"
 
@@ -27,7 +28,9 @@ constexpr UINT ID_PREV_CH=1006, ID_NEXT_CH=1007, ID_READ=1008, ID_QUERY=1009;
 constexpr UINT ID_SCOPE=1010, ID_FIND=1011, ID_PREV_RESULT=1012, ID_NEXT_RESULT=1013;
 constexpr UINT ID_FIND_ALL=1014, ID_RESULTS=1015, ID_STATUS=1016, ID_SOURCE=1017;
 constexpr UINT ID_CLOSE_RESULTS=1018, ID_GO_RESULT=1019, ID_ABOUT=1020, ID_QUIT=1021;
-constexpr UINT ID_TOOLS=1100, ID_BOOKMARK_BASE=1200, ID_HISTORY_BASE=1300;
+constexpr UINT ID_TOOLS=1100, ID_BOOKMARK_ADD=1110, ID_BOOKMARK_REMOVE=1111, ID_BOOKMARK_TOGGLE=1112;
+constexpr UINT ID_BOOKMARK_BASE=1200;
+constexpr size_t MAX_BOOKMARKS=30;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
 constexpr size_t npos=std::numeric_limits<size_t>::max();
@@ -41,7 +44,7 @@ constexpr Edition editions[]={
     {L"ags.tsv",L"AGS",L"AGS · PB (draf)",L"AGS · Alkitab Gratis untuk Semua. Perjanjian Baru (draf) · CC BY-SA 4.0. Lihat sumber dan atribusi di folder data.",false},
     {L"web.tsv",L"WEB",L"WEB · World English Bible",L"WEB · World English Bible (bahasa Inggris). Lihat pemberitahuan sumber di folder data.",false},
     {L"tl.tsv",L"TL",L"TL · Terjemahan Lama",L"TL · Terjemahan Lama. Lihat pemberitahuan sumber di folder data.",false},
-    {L"sample.tsv",L"DEMO",L"Demo · bukan teks Alkitab",L"Mode demo: teks uji, bukan teks Alkitab atau edisi AYT/WEB/TL.",true}
+    {L"sample.tsv",L"DEMO",L"Demo · bukan teks Alkitab",L"Mode demo: teks uji, bukan teks Alkitab.",true}
 };
 struct Chapter { int number=0; std::vector<size_t> indexes; };
 struct Book { std::wstring name; bool newer=false; std::vector<Chapter> chapters; };
@@ -49,6 +52,16 @@ struct Position { int book=-1; int chapter=-1; int verse=0; };
 struct Mark { Position at; std::wstring title; };
 struct Span { LONG start, end; size_t index; };
 struct Ref { bool valid=false; int book=-1; int chapter=0; int first=0; int last=0; int lastChapter=0; };
+struct BookmarkLock {
+    HANDLE mutex=CreateMutexW(nullptr,FALSE,L"Local\\AlkitabKlasik.Penanda.v1");
+    bool held=false;
+    BookmarkLock() {
+        if(mutex) { const DWORD rc=WaitForSingleObject(mutex,400); held=rc==WAIT_OBJECT_0||rc==WAIT_ABANDONED; }
+    }
+    BookmarkLock(const BookmarkLock&)=delete;
+    BookmarkLock& operator=(const BookmarkLock&)=delete;
+    ~BookmarkLock() { if(held) ReleaseMutex(mutex); if(mutex) CloseHandle(mutex); }
+};
 
 std::wstring trim(std::wstring s) {
     size_t a=0,b=s.size();
@@ -60,6 +73,23 @@ std::wstring compact(const std::wstring& s) {
     std::wstring ret;
     for(auto ch: s) if(std::iswalnum(ch)) ret.push_back(static_cast<wchar_t>(std::towlower(ch)));
     return ret;
+}
+bool samePosition(const Position& a,const Position& b) {
+    return a.book==b.book&&a.chapter==b.chapter&&a.verse==b.verse;
+}
+bool storedKey(std::wstring_view s) {
+    return !s.empty()&&s.size()<=100&&std::all_of(s.begin(),s.end(),[](wchar_t c){
+        return (c>=L'a'&&c<=L'z')||(c>=L'0'&&c<=L'9');
+    });
+}
+bool storedNumber(std::wstring_view s,int& out) {
+    if(s.empty()||s.size()>3) return false;
+    out=0;
+    for(wchar_t c:s) {
+        if(c<L'0'||c>L'9') return false;
+        out=out*10+static_cast<int>(c-L'0');
+    }
+    return true;
 }
 fs::path iniPath() {
     DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",nullptr,0);
@@ -196,6 +226,7 @@ public:
         bool ctrl=(GetKeyState(VK_CONTROL)&0x8000)!=0;
         bool shift=(GetKeyState(VK_SHIFT)&0x8000)!=0;
         if(ctrl&&msg.wParam=='K') { focusFind(); return true; }
+        if(ctrl&&msg.wParam=='D') { changeBookmark(ID_BOOKMARK_TOGGLE); return true; }
         if(ctrl&&msg.wParam=='C'&&GetFocus()!=query) { copy(); return true; }
         if(ctrl&&(msg.wParam==VK_OEM_PLUS||msg.wParam==VK_ADD)) { fontChange(1); return true; }
         if(ctrl&&(msg.wParam==VK_OEM_MINUS||msg.wParam==VK_SUBTRACT)) { fontChange(-1); return true; }
@@ -234,7 +265,7 @@ private:
     int selectedUntil=0;
     int textPt=13;
     UINT dpi=96;
-    bool rich=false,showNew=false,showingResults=false,syncing=false,searchHadAction=false;
+    bool rich=false,showNew=false,showingResults=false,syncing=false,searchHadAction=false,marksWritable=false;
 
     int px(int n) const { return MulDiv(n,static_cast<int>(dpi),96); }
     HWND child(const wchar_t* cls,const wchar_t* title,DWORD style,UINT id=0,DWORD ex=0) {
@@ -332,7 +363,8 @@ private:
         AppendMenuW(file,MF_STRING,ID_TOOLS+2,L"Salin ayat\tCtrl+C");
         AppendMenuW(file,MF_SEPARATOR,0,nullptr); AppendMenuW(file,MF_STRING,ID_QUIT,L"Keluar");
         AppendMenuW(view,MF_STRING,ID_TOOLS+1,L"Cari ayat\tCtrl+K");
-        AppendMenuW(view,MF_STRING,ID_TOOLS+3,L"Penanda");
+        AppendMenuW(view,MF_STRING,ID_TOOLS+3,L"Daftar penanda");
+        AppendMenuW(view,MF_STRING,ID_BOOKMARK_TOGGLE,L"Tandai atau lepas penanda bacaan\tCtrl+D");
         AppendMenuW(view,MF_STRING,ID_TOOLS+4,L"Riwayat");
         AppendMenuW(view,MF_SEPARATOR,0,nullptr);
         AppendMenuW(view,MF_STRING,ID_TOOLS+5,L"Perkecil huruf");
@@ -656,6 +688,7 @@ private:
         at={-1,-1,0}; showNew=books[b].newer;
         resultView(false); rebuildBooks(); jump(b,c,verse,0,false);
         if(bookFound&&chapterFound) scrollToVerse(topVerse);
+        readBookmarks();
         if(active->demo) setStatus(L"Mode demo · bukan teks Alkitab.");
         else if(!target.empty()&&!bookFound)
             setStatus(target+L" tidak tersedia di "+active->label+L" · dibuka "+headingText());
@@ -1025,26 +1058,155 @@ private:
         }
         setStatus(L"Ukuran huruf: "+std::to_wstring(textPt)+L" pt");
     }
-    void bookmarks() {
-        if(!currentChapter()||!active) {setStatus(L"Belum ada bacaan untuk ditandai."); return;}
-        HMENU m=CreatePopupMenu();
-        AppendMenuW(m,MF_STRING,1,L"Tandai bacaan ini");
-        if(!marks.empty()) AppendMenuW(m,MF_SEPARATOR,0,nullptr);
-        for(size_t i=0;i<marks.size();++i) AppendMenuW(m,MF_STRING,ID_BOOKMARK_BASE+i,marks[i].title.c_str());
-        RECT r{}; GetWindowRect(buttons[3],&r);
-        int choice=TrackPopupMenu(m,TPM_RETURNCMD|TPM_LEFTALIGN|TPM_TOPALIGN,r.left,r.bottom,0,window,nullptr);
-        DestroyMenu(m);
-        if(choice==1) {
-            const std::wstring label=headingText()+(at.verse>0?L":"+std::to_wstring(at.verse):L"");
-            auto it=std::find_if(marks.begin(),marks.end(),[&](const Mark& m){return m.title==label;});
-            if(it==marks.end()) {
-                marks.push_back(Mark{at,label});
-                if(marks.size()>30) marks.erase(marks.begin());
-            }
-            setStatus(L"Ditandai untuk sesi ini: "+label);
-        } else if(choice>=static_cast<int>(ID_BOOKMARK_BASE)&&static_cast<size_t>(choice-ID_BOOKMARK_BASE)<marks.size()) {
-            auto p=marks[choice-ID_BOOKMARK_BASE].at; jump(p.book,p.chapter,p.verse);
+    std::wstring bookmarkSection() const {
+        return active?std::wstring(L"bookmarks.")+active->label:L"";
+    }
+    std::wstring bookmarkLabel(const Position& p) const {
+        if(p.book<0||p.book>=static_cast<int>(books.size())||p.chapter<0||
+           p.chapter>=static_cast<int>(books[p.book].chapters.size())) return L"";
+        std::wstring label=books[p.book].name+L" "+std::to_wstring(books[p.book].chapters[p.chapter].number);
+        if(p.verse>0) label+=L":"+std::to_wstring(p.verse);
+        return label;
+    }
+    Position bookmarkPosition() const {
+        if(!active||!currentChapter()||showingResults) return {};
+        Position p=at;
+        if(p.verse==0) {
+            const int visible=firstVisibleVerse();
+            if(visible>0&&!spans.empty()&&visible!=data.verses[spans.front().index].number) p.verse=visible;
         }
+        return p;
+    }
+    bool decodeBookmark(std::wstring_view value,Position& out) const {
+        const auto split1=value.find(L'|');
+        if(split1==std::wstring_view::npos) return false;
+        const auto split2=value.find(L'|',split1+1);
+        if(split2==std::wstring_view::npos) return false;
+        const auto key=value.substr(0,split1);
+        int chapter=0,verse=0;
+        if(!storedKey(key)||!storedNumber(value.substr(split1+1,split2-split1-1),chapter)||chapter==0||
+           !storedNumber(value.substr(split2+1),verse)) return false;
+        for(int b=0;b<static_cast<int>(books.size());++b) {
+            if(bible::detail::book_key(books[b].name)!=key) continue;
+            const auto& cs=books[b].chapters;
+            auto found=std::find_if(cs.begin(),cs.end(),[&](const Chapter& c){ return c.number==chapter; });
+            if(found==cs.end()) return false;
+            if(verse>0&&std::none_of(found->indexes.begin(),found->indexes.end(),[&](size_t i){return data.verses[i].number==verse;}))
+                return false;
+            out={b,static_cast<int>(found-cs.begin()),verse};
+            return true;
+        }
+        return false;
+    }
+    void readBookmarks() {
+        marks.clear();
+        marksWritable=!settings.empty()&&active;
+        if(!marksWritable) return;
+        std::array<wchar_t,8192> raw{};
+        const std::wstring section=bookmarkSection();
+        const DWORD length=GetPrivateProfileSectionW(section.c_str(),raw.data(),static_cast<DWORD>(raw.size()),settings.c_str());
+        if(length>=raw.size()-2) { marksWritable=false; return; }
+        size_t rows=0;
+        for(size_t start=0;start<length&&raw[start]!=L'\0';) {
+            size_t end=start;
+            while(end<raw.size()&&raw[end]!=L'\0') ++end;
+            if(end>=raw.size()||++rows>MAX_BOOKMARKS) { marksWritable=false; break; }
+            const std::wstring_view row(raw.data()+start,end-start);
+            const auto eq=row.find(L'=');
+            Position p;
+            int seq=0;
+            if(eq==std::wstring_view::npos||eq<2||row[0]!=L'p'||!storedNumber(row.substr(1,eq-1),seq)||seq<1||
+               static_cast<size_t>(seq)>MAX_BOOKMARKS||!decodeBookmark(row.substr(eq+1),p)||
+               std::any_of(marks.begin(),marks.end(),[&](const Mark& x){return samePosition(x.at,p);})) {
+                marksWritable=false; // Preserve the unrecognized entry on disk instead of silently dropping it.
+            } else {
+                marks.push_back(Mark{p,bookmarkLabel(p)});
+            }
+            start=end+1;
+        }
+    }
+    bool writeBookmarks() {
+        if(!marksWritable||marks.size()>MAX_BOOKMARKS) return false;
+        std::error_code ec;
+        fs::create_directories(settings.parent_path(),ec);
+        if(ec) return false;
+        if(fs::exists(settings,ec)) {
+            const HANDLE writable=CreateFileW(settings.c_str(),FILE_WRITE_DATA,
+                FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+            if(writable==INVALID_HANDLE_VALUE) return false;
+            CloseHandle(writable);
+        } else if(ec) return false;
+        std::wstring records;
+        for(size_t i=0;i<marks.size();++i) {
+            const Position& p=marks[i].at;
+            if(bookmarkLabel(p).empty()) return false;
+            const std::wstring stableKey=bible::detail::book_key(books[p.book].name);
+            if(!storedKey(stableKey)) return false;
+            const int ch=books[p.book].chapters[p.chapter].number;
+            records+=L"p"+std::to_wstring(i+1)+L"="+stableKey+L"|"+std::to_wstring(ch)+L"|"+std::to_wstring(p.verse);
+            records.push_back(L'\0');
+        }
+        if(!records.empty()) records.push_back(L'\0');
+        return WritePrivateProfileSectionW(bookmarkSection().c_str(),
+            records.empty()?nullptr:records.c_str(),settings.c_str())!=FALSE;
+    }
+    void changeBookmark(UINT operation) {
+        const Position p=bookmarkPosition();
+        const std::wstring label=bookmarkLabel(p);
+        if(label.empty()) {
+            setStatus(showingResults?L"Buka ayat dari hasil cari sebelum menambah penanda.":L"Belum ada bacaan untuk ditandai.");
+            return;
+        }
+        BookmarkLock lock;
+        if(!lock.held) { setStatus(L"Penanda sedang dipakai. Coba lagi."); return; }
+        readBookmarks(); // Read while locked so another app window's edit is not overwritten.
+        if(!marksWritable) {
+            setStatus(L"Penanda tidak bisa disimpan. Isi penanda lama tidak diubah.");
+            return;
+        }
+        auto it=std::find_if(marks.begin(),marks.end(),[&](const Mark& old){ return samePosition(old.at,p); });
+        const bool exists=it!=marks.end();
+        const bool remove=operation==ID_BOOKMARK_REMOVE||(operation==ID_BOOKMARK_TOGGLE&&exists);
+        if(remove&&!exists) { setStatus(L"Penanda belum ada: "+label); return; }
+        if(!remove&&exists) { setStatus(L"Penanda sudah ada: "+label); return; }
+        if(!remove&&marks.size()>=MAX_BOOKMARKS) {
+            setStatus(L"Batas 30 penanda untuk edisi ini tercapai. Hapus satu penanda dulu.");
+            return;
+        }
+        auto original=marks;
+        if(remove) marks.erase(it);
+        else marks.push_back(Mark{p,label});
+        if(!writeBookmarks()) {
+            marks.swap(original);
+            setStatus(L"Penanda tidak bisa disimpan. Isi penanda lama tidak diubah.");
+            return;
+        }
+        setStatus(std::wstring(remove?L"Penanda dihapus: ":L"Penanda disimpan: ")+label+L" · "+active->label);
+    }
+    void openBookmark(size_t i) {
+        if(i>=marks.size()) { setStatus(L"Penanda itu tidak tersedia di edisi aktif."); return; }
+        const Mark p=marks[i];
+        jump(p.at.book,p.at.chapter,p.at.verse);
+        setStatus(L"Penanda dibuka: "+p.title+L" · "+active->label);
+    }
+    void bookmarks() {
+        if(!active) { setStatus(L"Belum ada edisi aktif untuk penanda."); return; }
+        readBookmarks();
+        const Position p=bookmarkPosition();
+        const bool exists=std::any_of(marks.begin(),marks.end(),[&](const Mark& m){return samePosition(m.at,p);});
+        HMENU m=CreatePopupMenu();
+        AppendMenuW(m,MF_STRING|((p.book<0||exists||!marksWritable)?MF_GRAYED:0),ID_BOOKMARK_ADD,L"Tambah penanda bacaan");
+        AppendMenuW(m,MF_STRING|((!exists||!marksWritable)?MF_GRAYED:0),ID_BOOKMARK_REMOVE,L"Hapus penanda bacaan");
+        AppendMenuW(m,MF_SEPARATOR,0,nullptr);
+        if(marks.empty())
+            AppendMenuW(m,MF_STRING|MF_GRAYED,0,marksWritable?L"Belum ada penanda untuk edisi ini":L"Penanda tersimpan tidak bisa dibaca");
+        else for(size_t i=0;i<marks.size();++i)
+            AppendMenuW(m,MF_STRING,ID_BOOKMARK_BASE+i,marks[i].title.c_str());
+        RECT r{}; GetWindowRect(buttons[3],&r);
+        const UINT choice=static_cast<UINT>(TrackPopupMenu(m,TPM_RETURNCMD|TPM_LEFTALIGN|TPM_TOPALIGN,r.left,r.bottom,0,window,nullptr));
+        DestroyMenu(m);
+        if(choice==ID_BOOKMARK_ADD||choice==ID_BOOKMARK_REMOVE) changeBookmark(choice);
+        else if(choice>=ID_BOOKMARK_BASE&&choice<ID_BOOKMARK_BASE+MAX_BOOKMARKS) openBookmark(choice-ID_BOOKMARK_BASE);
     }
     void previousHistory() {
         if(history.empty()) { setStatus(L"Belum ada riwayat bacaan pada sesi ini."); return; }
@@ -1068,11 +1230,15 @@ private:
     void about() {
         std::wstring s=L"Alkitab Klasik\r\nPembaca desktop Windows · C++ native · offline\r\n\r\n";
         s+=active?active->credit:L"Tidak ada edisi aktif.";
-        s+=L"\r\n\r\nCtrl+K: cari ayat. F3 / Shift+F3: hasil berikutnya / sebelumnya. Ctrl+C: salin teks dan referensi.";
+        s+=L"\r\n\r\nCtrl+K: cari ayat. F3 / Shift+F3: hasil berikutnya / sebelumnya. Ctrl+C: salin teks dan referensi. Ctrl+D: tandai atau lepas penanda bacaan.";
         MessageBoxW(window,s.c_str(),L"Tentang Alkitab Klasik",MB_OK|MB_ICONINFORMATION);
     }
     void command(int id,int notification) {
         if(syncing) return;
+        if(id>=static_cast<int>(ID_BOOKMARK_BASE)&&static_cast<size_t>(id-ID_BOOKMARK_BASE)<MAX_BOOKMARKS) {
+            openBookmark(static_cast<size_t>(id-ID_BOOKMARK_BASE));
+            return;
+        }
         switch(id) {
             case ID_EDITION: if(notification==CBN_SELCHANGE) switchEdition(static_cast<int>(SendMessageW(edition,CB_GETCURSEL,0,0)),false); break;
             case ID_QUERY: if(notification==EN_CHANGE) searchEdited(); break;
@@ -1112,6 +1278,8 @@ private:
             case ID_TOOLS+4: previousHistory(); break;
             case ID_TOOLS+5: fontChange(-1); break;
             case ID_TOOLS+6: fontChange(1); break;
+            case ID_BOOKMARK_ADD: case ID_BOOKMARK_REMOVE: case ID_BOOKMARK_TOGGLE:
+                changeBookmark(static_cast<UINT>(id)); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;
         }

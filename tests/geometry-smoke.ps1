@@ -1,4 +1,4 @@
-param([string]$Binary=(Join-Path "$PSScriptRoot\.." 'build\Alkitab-Klasik.exe'))
+param([string]$Binary=(Join-Path (Join-Path $PSScriptRoot '..') 'build\Alkitab-Klasik.exe'), [switch]$CompactProbe, [ValidateRange(0,80)][int]$StressCycles=0)
 $ErrorActionPreference='Stop'
 Add-Type -Path "$PSScriptRoot\BibleUiProbe.cs"
 Add-Type @'
@@ -6,6 +6,7 @@ using System;
 using System.Runtime.InteropServices;
 public static class BibleGeom {
  [StructLayout(LayoutKind.Sequential)] public struct Rect {public int l,t,r,b;public int W{get{return r-l;}} public int H{get{return b-t;}}}
+ [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr process,uint flag);
  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr x);
  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out Rect r);
@@ -97,6 +98,10 @@ try {
   else{"FAIL keyboard focus from $($action[0]) is on $([BibleUi]::GetDlgCtrlID($focus)), expected $($action[1])";$failed=$true}
  }
  $dimensions=@(@(0,0),@([int](695*$dpi/96),[int](420*$dpi/96)),@(1280,720),@(900,540),@(1080,690))
+ if($CompactProbe){
+  # Force same-DPI outer sizes; this exercises compact layout branches, not physical 200% DPI.
+  $dimensions+=@(@([int](560*$dpi/96),[int](420*$dpi/96)),@([int](500*$dpi/96),[int](420*$dpi/96)))
+ }
  foreach($pair in $dimensions){
   if($pair[0] -gt 0){
    if(![BibleGeom]::Size($h,$pair[0],$pair[1])){throw 'Resize failed'}
@@ -124,11 +129,21 @@ try {
    }
   }
   if($r[1004].r -gt $r[1005].l -or $r[1005].r -gt $r[1008].l){$f+='pane overlap'}
-  if($r[1009].W -lt 72*$dpi/96 -or $r[1009].r -gt $r[1010].l){$f+='search too narrow or overlaps'}
+  $wrapped=$r[1009].b -le $r[1010].t
+  if($r[1009].W -lt 72*$dpi/96 -or (!$wrapped -and $r[1009].r -gt $r[1010].l)){$f+='search too narrow or overlaps'}
+  if($CompactProbe -and $pair[0] -gt 0 -and $pair[0] -lt 570*$dpi/96){
+   if($c.W -ge 570*$dpi/96){
+    $expect=[Math]::Min([int][Math]::Floor(695*$dpi/96+0.5),[BibleGeom]::ActiveWorkArea($h).W)
+    if($outer.W -ne $expect){$f+="minimum track clamp differs: $($outer.W) vs $expect"}
+    else{"PASS native minimum clamps width to $expect; compact branch not reached on this monitor"}
+   }
+   elseif(!$wrapped){$f+='search did not wrap in compact layout'}
+   else{"PASS compact find row wraps below input"}
+  }
   if($r[1008].r -gt $c.W -or $r[1008].b -gt $r[1009].t -or $r[1008].W -lt 260*$dpi/96 -or $r[1008].H -lt 140*$dpi/96){$f+='reader bounds or too small'}
   if($r[1016].r -gt $r[1017].l -or $r[1017].r -gt $c.W){$f+='status overlap'}
   foreach($id in 1100..1106){if($r[$id].l -lt 0 -or $r[$id].r -gt $c.W){$f+="toolbar $id offscreen"}}
-  if($pair[0] -eq $dimensions[1][0] -or $pair[0] -eq 1080){
+  if($pair[0] -eq $dimensions[1][0] -or $pair[0] -eq 1080 -or ($CompactProbe -and $pair[0] -gt 0 -and $pair[0] -lt 570*$dpi/96)){
    [BibleUi]::SetText($ctl[1009],'kasih')
    [void][BibleUi]::Send($h,0x111,1014,$ctl[1014])
    $list=[BibleGeom]::Bounds($h,$ctl[1015]);$open=[BibleGeom]::Bounds($h,$ctl[1019]);$close=[BibleGeom]::Bounds($h,$ctl[1018])
@@ -155,6 +170,36 @@ try {
   }
   if($f.Count){$failed=$true}
   "requested $($pair[0])x$($pair[1]), actual $($outer.W)x$($outer.H), client $($c.W)x$($c.H), reader $($r[1008].W)x$($r[1008].H), search $($r[1009].W)px: $(if($f.Count){$f -join '; '}else{'PASS'})"
+ }
+ if($StressCycles){
+  function ResizeSearchLoop([int]$round){
+   $wh=if(($round%2) -eq 0){@(795,465)}else{@(1080,690)}
+   if(![BibleGeom]::Size($h,$wh[0],$wh[1])){throw 'Resource stress SetWindowPos failed'}
+   [BibleUi]::SetText($ctl[1009],'terang')
+   [void][BibleUi]::Send($h,0x111,1014,$ctl[1014])
+   if(![BibleGeom]::LocalVisible($ctl[1015])){throw 'Resource stress failed to open result view'}
+   [void][BibleUi]::Send($h,0x111,1018,$ctl[1018])
+   if([BibleGeom]::LocalVisible($ctl[1015])){throw 'Resource stress failed to close result view'}
+  }
+  foreach($round in 1..4){ResizeSearchLoop $round} # Prime native control caches before measurement.
+  $baselineGdi=[BibleGeom]::GetGuiResources($p.Handle,0)
+  $baselineUser=[BibleGeom]::GetGuiResources($p.Handle,1)
+  if(!$baselineGdi -or !$baselineUser){throw 'GetGuiResources could not measure live Win32 process'}
+  $gdiTrace=[Collections.Generic.List[uint32]]::new()
+  $userTrace=[Collections.Generic.List[uint32]]::new()
+  foreach($round in 1..$StressCycles){
+   ResizeSearchLoop $round
+   $gdiTrace.Add([BibleGeom]::GetGuiResources($p.Handle,0))
+   $userTrace.Add([BibleGeom]::GetGuiResources($p.Handle,1))
+  }
+  Start-Sleep -Milliseconds 150
+  $endGdi=[BibleGeom]::GetGuiResources($p.Handle,0)
+  $endUser=[BibleGeom]::GetGuiResources($p.Handle,1)
+  "Native resource stress: $StressCycles resize + show/hide cycles with 4-cycle warmup"
+  "GDI start $baselineGdi, peak $(($gdiTrace | Measure-Object -Maximum).Maximum), end $endGdi"
+  "USER start $baselineUser, peak $(($userTrace | Measure-Object -Maximum).Maximum), end $endUser"
+  if($endGdi -gt ($baselineGdi+2) -or $endUser -gt ($baselineUser+2)){'FAIL possible persistent handle growth';$failed=$true}
+  else{'PASS no persistent GDI/USER growth detected after warmup'}
  }
 }finally{
  if(!$p.HasExited){$p.Kill();$p.WaitForExit()}

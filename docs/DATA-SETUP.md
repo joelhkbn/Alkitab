@@ -40,3 +40,25 @@ checksum supaya lolos. Untuk perbedaan sumber resmi, bandingkan isi dan tinjau
 ulang ketentuan penerbit sebelum menyesuaikan catatan sumber. Untuk file lokal
 yang rusak, cadangkan lalu pindahkan file yang disebutkan sebelum mengimpor ulang.
 Opsi demo tetap bekerja tanpa tiga file sumber ini.
+
+## Cakupan edisi dan nomor ayat
+
+- **AYT (Alkitab Yang Terbuka):** bahasa Indonesia, 66 kitab (PL dan PB),
+  31.102 ayat berteks.
+- **AGS (Alkitab Gratis untuk Semua):** bahasa Indonesia, draf Perjanjian Baru,
+  27 kitab dan 7.942 ayat berteks.
+- **WEB (World English Bible, edisi WEBP):** teks bahasa Inggris, 66 kitab
+  (PL dan PB) dan 31.098 ayat berteks. Nama kitab di antarmuka tetap bahasa Indonesia.
+
+Nomor ayat mengikuti masing-masing edisi, bukan penomoran tunggal. Contohnya,
+Yohanes 5:4 ada di AYT tetapi slot nomor itu kosong di sumber AGS.
+WEB mempunyai Roma 14:24–26, sedangkan pada bagian penutup Roma AYT
+memakai 16:25–27. Rujukan dengan nomor yang sama belum tentu merujuk
+ke bagian yang sama di semua edisi.
+
+Importer tidak membuat ayat baru dari slot kosong: 17 di sumber AGS dan 5
+di sumber WEB. Slot kosong tidak ditampilkan, dan ayat sesudahnya tetap
+memegang nomor asli. Jadi, sebuah nomor yang tidak tersedia bukan dengan
+sendirinya tanda unduhan rusak. Jika kitab/pasal yang semestinya tersedia
+tidak muncul atau teks terasa tidak lengkap, jalankan pemeriksaan
+checksum `--check` untuk memastikan file lokal sesuai dengan versi rilis.

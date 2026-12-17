@@ -184,9 +184,41 @@ inline bool read_word(std::wstring_view& s, std::wstring_view word) {
     return true;
 }
 
+inline bool ref_format_mark(wchar_t c) {
+    return c == L'\u061c' || c == L'\u200e' || c == L'\u200f' ||
+           (c >= L'\u202a' && c <= L'\u202e') ||
+           (c >= L'\u2066' && c <= L'\u2069') || c == L'\ufeff';
+}
+
+inline bool normalize_ref_char(wchar_t c) {
+    return ref_format_mark(c) || c == L'\u200b' ||
+           c == L'\uff1a' || c == L'\uff0e';
+}
+
 inline bool parse_ref(std::wstring_view in, Ref& out) {
+    if (in.size() > 4096) return false;
+    std::wstring clean;
+    // Restrict paste normalization to references; text search retains original punctuation.
+    bool needs_clean = false;
+    for (const auto c : in) if (normalize_ref_char(c)) { needs_clean = true; break; }
+    if (needs_clean) {
+        clean.reserve(in.size());
+        for (auto c : in) {
+            if (ref_format_mark(c)) continue;
+            if (c == L'\u200b') c = L' ';
+            else if (c == L'\uff1a') c = L':';
+            else if (c == L'\uff0e') c = L'.';
+            clean += c;
+        }
+        in = clean;
+    }
     in = trim(in);
-    if (in.empty() || in.size() > 4096) return false;
+    if (in.empty()) return false;
+    if ((in.front() == L'(' && in.back() == L')') ||
+        (in.front() == L'[' && in.back() == L']'))
+        in = trim(in.substr(1, in.size() - 2));
+    if (in.empty() || in.find_first_of(L"()[]") != std::wstring_view::npos) return false;
+
     std::size_t i = 0;
     while (i < in.size() && digit(in[i])) ++i; // optional numbered-book prefix
     const auto letter_start = i;

@@ -17,6 +17,6 @@ Taruh satu atau beberapa file `ayt.tsv`, `ags.tsv`, atau `web.tsv` di folder `da
 
 `tests/reader_tests.cpp` bisa dijalankan dengan toolchain C++17 dan tidak memerlukan edisi asli. Tes UI dan validasi korpus memerlukan tiga TSV sumber tadi. Publikasi kode di GitHub tidak mengubah ketentuan masing-masing teks.
 
-Checklist uji Windows: [docs/qa-checklist.md](docs/qa-checklist.md).
+Checklist uji Windows: [docs/qa-checklist.md](docs/qa-checklist.md). Contoh format cari dan rentang ayat: [panduan pencarian](docs/reference-examples.md).
 
 Setelah edisi disiapkan, jalankan `pwsh -NoProfile -File tests/run-qa.ps1` untuk rangkaian QA lokal. Tambahkan `-DemoOnly` untuk cek build sumber tanpa seluruh edisi.

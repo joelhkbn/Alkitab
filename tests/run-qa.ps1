@@ -19,6 +19,7 @@ try {
   Run 'Native UI from portable package' {& $shell -NoProfile -File .\tests\portable-regression.ps1 -Archive $archive}
   Run 'Native reader UX' {& $shell -NoProfile -File .\tests\ui-ux-extra.ps1}
   Run 'Window geometry' {& $shell -NoProfile -File .\tests\geometry-smoke.ps1}
+  Run 'Persistent bookmarks' {& $shell -NoProfile -File .\tests\bookmark-smoke.ps1}
  } else { Run 'Clean source demo build' {& $shell -NoProfile -File .\tests\clean-source-smoke.ps1} }
  $runtime=$null
  $pyArgs=@()

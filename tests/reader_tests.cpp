@@ -131,6 +131,32 @@ int main() {
                "alternate Zakharia spelling matches the canonical book");
 
 
+        expect(matches(data, L"Yoh1:2") == std::vector<std::wstring>{L"Yohanes 1:2"},
+               "compact reference without a separating space resolves");
+        expect(matches(data, L"1Yoh1:1") == std::vector<std::wstring>{L"1 Yohanes 1:1"},
+               "compact numbered book still resolves to the letter");
+        expect(matches(data, L"Yoh.\u00a01\u00a0:\u00a02") == std::vector<std::wstring>{L"Yohanes 1:2"},
+               "a dotted abbreviation accepts pasted non-breaking spaces");
+        expect(matches(data, L"(Yoh. 1:2)") == std::vector<std::wstring>{L"Yohanes 1:2"},
+               "balanced outer parentheses are accepted for a whole reference");
+        expect(matches(data, L"[Yoh 1:2]") == std::vector<std::wstring>{L"Yohanes 1:2"},
+               "balanced outer brackets are accepted for a whole reference");
+        expect(matches(data, L"\u202dYoh.\u202c \u202d1\u202c:\u202d2\u202c").size() == 1,
+               "bidi formatting marks from copy/paste do not break references");
+        expect(matches(data, L"Yoh\u200b1:2").size() == 1, "zero-width separator between book and chapter works");
+        expect(matches(data, L"Yoh\uff0e 1\uff1a2").size() == 1, "fullwidth dot and colon are recognized");
+        expect(matches(data, L"(Yoh 1:2]").empty() && matches(data, L"(Yoh 1:2").empty() &&
+                   matches(data, L"Yoh 1:2)").empty(),
+               "unbalanced or mismatched wrappers are not accepted");
+        expect(matches(data, L"lihat (Yoh 1:2)").empty() && matches(data, L"Yoh 1:2 TB").empty(),
+               "a wrapped reference inside a phrase or with an edition suffix is not silently extracted");
+        const bible::Data punctuation{{{L"Yohanes",1,2,L"isi [uji] tetap persis\uff1a \u202dhai"}}, false};
+        expect(matches(punctuation, L"[uji]").size() == 1 &&
+                   matches(punctuation, L"persis\uff1a \u202dhai").size() == 1 &&
+                   matches(punctuation, L"persis: hai").empty(),
+               "keyword search still preserves punctuation and formatting exactly");
+
+
         const Fixture malformed{"Yohanes\t0\t3\tInvalid.\nnot-TSV\n"};
         const auto fallback = bible::load(malformed.path);
         expect(fallback.sample, "entirely malformed data keeps the default no-edition flag");

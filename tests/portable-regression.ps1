@@ -41,10 +41,44 @@ try {
   if(!$p.HasExited){$p.Kill();$p.WaitForExit()}
   $p.Dispose()
  }
+
+ $corrupt=Join-Path $outer 'Edisi gagal'
+ $corruptData=Join-Path $corrupt 'data'
+ [void][IO.Directory]::CreateDirectory($corruptData)
+ Copy-Item -LiteralPath (Join-Path $portable 'Alkitab-Klasik.exe') -Destination (Join-Path $corrupt 'Alkitab-Klasik.exe')
+ Copy-Item -LiteralPath (Join-Path $portable 'data\ags.tsv') -Destination (Join-Path $corruptData 'ags.tsv')
+ [IO.File]::WriteAllText((Join-Path $corruptData 'ayt.tsv'),"corrupt QA fixture", [Text.UTF8Encoding]::new($false))
+ $start.FileName=Join-Path $corrupt 'Alkitab-Klasik.exe'
+ $start.EnvironmentVariables['LOCALAPPDATA']=Join-Path $dir 'qa-corrupt-profile'
+ $p=[Diagnostics.Process]::Start($start)
+ try {
+  $h=[IntPtr]::Zero;$a=[IntPtr]::Zero;$b=[IntPtr]::Zero
+  for($i=0;$i-lt 40 -and $b -eq [IntPtr]::Zero;$i++){
+   Start-Sleep -Milliseconds 150
+   if($p.HasExited){throw 'App exited with corrupt preferred edition.'}
+   foreach($w in [BibleUi]::Top([uint32]$p.Id)){
+    foreach($c in [BibleUi]::Kids($w)){
+     $id=[BibleUi]::GetDlgCtrlID($c)
+     if($id -eq 1001){$a=$c}
+     if($id -eq 1017){$b=$c;$h=$w}
+    }
+   }
+  }
+  if($b -eq [IntPtr]::Zero -or [BibleUi]::Text($b) -ne 'TANPA DATA'){throw 'Corrupt preferred edition must be clearly unavailable.'}
+  if($a -eq [IntPtr]::Zero -or [BibleUi]::Send($a,0x146,0,[IntPtr]::Zero) -lt 2){throw 'Valid alternative edition is not available to select.'}
+  [void][BibleUi]::Send($a,0x14E,1,[IntPtr]::Zero)
+  [void][BibleUi]::Send($h,0x111,(1001 -bor (1 -shl 16)),$a)
+  if([BibleUi]::Text($b) -notmatch '^AGS'){throw 'Explicit AGS selection did not recover.'}
+  Write-Output 'PASS corrupt AYT stays unavailable and explicit valid AGS selection recovers'
+ } finally {
+  if(!$p.HasExited){$p.Kill();$p.WaitForExit()}
+  $p.Dispose()
+ }
+
 } finally {
- $relative=@('Paket Unicode é\Alkitab-Klasik.exe','Paket Unicode é\BACA-DULU.txt','Paket Unicode é\data\ayt.tsv','Paket Unicode é\data\ags.tsv','Paket Unicode é\data\web.tsv','Paket Unicode é\data\NOTICES.txt','Paket Unicode é\data\sample.tsv','data\sample.tsv','Executable saja\Alkitab-Klasik.exe')
+ $relative=@('Paket Unicode é\Alkitab-Klasik.exe','Paket Unicode é\BACA-DULU.txt','Paket Unicode é\data\ayt.tsv','Paket Unicode é\data\ags.tsv','Paket Unicode é\data\web.tsv','Paket Unicode é\data\NOTICES.txt','Paket Unicode é\data\sample.tsv','data\sample.tsv','Executable saja\Alkitab-Klasik.exe','Edisi gagal\Alkitab-Klasik.exe','Edisi gagal\data\ayt.tsv','Edisi gagal\data\ags.tsv')
  foreach($f in $relative){$p=Join-Path $outer $f;if(Test-Path -LiteralPath $p -PathType Leaf){Remove-Item -LiteralPath $p}}
- foreach($p in @((Join-Path $portable 'data'),$portable,(Join-Path $outer 'data'),(Join-Path $outer 'Executable saja'),$outer,$dir)){
+ foreach($p in @((Join-Path $portable 'data'),$portable,(Join-Path $outer 'data'),(Join-Path $outer 'Executable saja'),(Join-Path $outer 'Edisi gagal\data'),(Join-Path $outer 'Edisi gagal'),$outer,$dir)){
   if((Test-Path -LiteralPath $p -PathType Container) -and !(Get-ChildItem -LiteralPath $p -Force)){Remove-Item -LiteralPath $p}
  }
 }
