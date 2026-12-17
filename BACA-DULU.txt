@@ -11,6 +11,12 @@ Windows x64. Portable; tidak perlu installer, akun, atau koneksi internet.
 5. Posisi baca, ukuran huruf, dan penanda disimpan di profil Windows ini.
    Pengaturan tidak ikut terbawa saat folder dipindah ke komputer lain.
 
+6. Tampilan awal tetap tiga panel. Pilih Tampilan > Mode Baca untuk
+   menyembunyikan daftar kitab dan pasal agar bacaan lebih lebar. Pencarian
+   tetap tersedia. Pilih Mode Baca lagi untuk kembali tanpa pindah ayat.
+   Dengan keyboard, buka menu Tampilan lewat Alt+T. Mode ini hanya berlaku
+   sampai aplikasi ditutup.
+
 Edisi dalam paket preview lengkap:
 - AYT: Alkitab Yang Terbuka, bahasa Indonesia, Perjanjian Lama dan Baru.
 - AGS: Alkitab Gratis untuk Semua, bahasa Indonesia, draf Perjanjian Baru saja.

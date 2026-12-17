@@ -33,7 +33,7 @@ constexpr UINT ID_SCOPE=1010, ID_FIND=1011, ID_PREV_RESULT=1012, ID_NEXT_RESULT=
 constexpr UINT ID_FIND_ALL=1014, ID_RESULTS=1015, ID_STATUS=1016, ID_SOURCE=1017;
 constexpr UINT ID_CLOSE_RESULTS=1018, ID_GO_RESULT=1019, ID_ABOUT=1020, ID_QUIT=1021;
 constexpr UINT ID_TOOLS=1100, ID_BOOKMARK_ADD=1110, ID_BOOKMARK_REMOVE=1111, ID_BOOKMARK_TOGGLE=1112;
-constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_BOOKMARK_BASE=1200, ID_RECENT_BASE=1300;
+constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_READ_MODE=1140, ID_BOOKMARK_BASE=1200, ID_RECENT_BASE=1300;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
@@ -270,6 +270,8 @@ private:
     HWND results=nullptr,openResultButton=nullptr,closeResults=nullptr,status=nullptr,source=nullptr,tooltips=nullptr;
     std::array<HWND,7> buttons{};
     std::array<HICON,7> icons{};
+    HWND readModeToggle=nullptr;
+    HMENU viewMenu=nullptr;
     const Edition* active=nullptr;
     std::vector<const Edition*> available;
     bible::Data data;
@@ -291,6 +293,7 @@ private:
     UINT dpi=96;
     bool rich=false,showNew=false,showingResults=false,syncing=false,searchHadAction=false,marksWritable=false,recentWritable=false;
     bool endSessionHandled=false;
+    bool readingOnly=false;
 
     int px(int n) const { return MulDiv(n,static_cast<int>(dpi),96); }
     HWND child(const wchar_t* cls,const wchar_t* title,DWORD style,UINT id=0,DWORD ex=0) {
@@ -306,6 +309,27 @@ private:
     void focusIfUseful(HWND target) const {
         if(!target||GetForegroundWindow()!=window) return;
         if((target==window||IsChild(window,target))&&IsWindowVisible(target)&&IsWindowEnabled(target)) SetFocus(target);
+    }
+    void showControl(HWND control,bool visible) const {
+        if(control&&(((GetWindowLongPtrW(control,GWL_STYLE)&WS_VISIBLE)!=0)!=visible))
+            ShowWindow(control,visible?SW_SHOWNA:SW_HIDE);
+    }
+    void setReadingMode(bool on) {
+        if(readingOnly==on) return;
+        const int anchor=firstVisibleVerse();
+        const HWND focused=GetFocus();
+        const std::array<HWND,6> navigation{booksLabel,oldBooks,newBooks,booksBox,chaptersLabel,chaptersBox};
+        const bool hadNavigationFocus=std::find(navigation.cbegin(),navigation.cend(),focused)!=navigation.cend();
+        readingOnly=on;
+        for(HWND control:navigation) showControl(control,!on);
+        SendMessageW(readModeToggle,BM_SETCHECK,on?BST_CHECKED:BST_UNCHECKED,0);
+        if(viewMenu) CheckMenuItem(viewMenu,ID_READ_MODE,MF_BYCOMMAND|(on?MF_CHECKED:MF_UNCHECKED));
+        layout();
+        // Width changes reflow the paragraph. Keep its first visible verse without resetting text or selection.
+        scrollToVerse(anchor);
+        if(on&&hadNavigationFocus) focusIfUseful(showingResults?results:reader);
+        if(active&&!showingResults) setStatus(on?L"Mode Baca aktif. Panel Kitab dan Pasal disembunyikan.":
+            L"Mode Baca nonaktif. Panel Kitab dan Pasal ditampilkan.");
     }
     const Chapter* currentChapter() const {
         if(at.book<0||at.book>=static_cast<int>(books.size())) return nullptr;
@@ -406,6 +430,7 @@ private:
         bgBrush=CreateSolidBrush(shell); statusBrush=CreateSolidBrush(navy); paperBrush=CreateSolidBrush(paper);
         richModule=LoadLibraryExW(L"Msftedit.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
         HMENU menu=CreateMenu(), file=CreatePopupMenu(), view=CreatePopupMenu(), help=CreatePopupMenu();
+        viewMenu=view;
         AppendMenuW(file,MF_STRING,ID_TOOLS+2,L"Salin ayat\tCtrl+C");
         AppendMenuW(file,MF_SEPARATOR,0,nullptr); AppendMenuW(file,MF_STRING,ID_QUIT,L"Keluar");
         AppendMenuW(view,MF_STRING,ID_TOOLS+1,L"Cari ayat\tCtrl+K");
@@ -414,6 +439,7 @@ private:
         AppendMenuW(view,MF_STRING,ID_TOOLS+4,L"Kembali ke bacaan sebelumnya");
         AppendMenuW(view,MF_STRING,ID_RECENT_MENU,L"Daftar bacaan terbaru\tCtrl+H");
         AppendMenuW(view,MF_SEPARATOR,0,nullptr);
+        AppendMenuW(view,MF_STRING|MF_UNCHECKED,ID_READ_MODE,L"Mode Baca");
         AppendMenuW(view,MF_STRING,ID_TOOLS+5,L"Perkecil huruf");
         AppendMenuW(view,MF_STRING,ID_TOOLS+6,L"Perbesar huruf");
         AppendMenuW(help,MF_STRING,ID_ABOUT,L"Tentang & sumber teks");
@@ -427,6 +453,8 @@ private:
             buttons[i]=child(L"BUTTON",toolNames[i],WS_TABSTOP|BS_OWNERDRAW,ID_TOOLS+static_cast<UINT>(i));
             tip(buttons[i],toolTips[i]);
         }
+        readModeToggle=child(L"BUTTON",L"Mode Baca",BS_AUTOCHECKBOX|WS_TABSTOP,ID_READ_MODE);
+        tip(readModeToggle,L"Tampilkan atau sembunyikan panel Kitab dan Pasal");
         editionLabel=child(L"STATIC",L"Edisi",SS_LEFT);
         edition=child(L"COMBOBOX",L"",CBS_DROPDOWNLIST|CBS_HASSTRINGS|WS_VSCROLL|WS_TABSTOP,ID_EDITION);
         booksLabel=child(L"STATIC",L"Kitab",SS_LEFT);
@@ -489,7 +517,7 @@ private:
                        OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
         readFont=CreateFontW(-MulDiv(textPt,dpi,72),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
                        OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
-        for(HWND h:{edition,editionLabel,oldBooks,newBooks,booksBox,chaptersBox,prevChapter,nextChapter,searchLabel,query,scope,
+        for(HWND h:{readModeToggle,edition,editionLabel,oldBooks,newBooks,booksBox,chaptersBox,prevChapter,nextChapter,searchLabel,query,scope,
                    searchButton,findPrevious,findNext,searchAll,results,openResultButton,closeResults,status,source})
             if(h) SendMessageW(h,WM_SETFONT,reinterpret_cast<WPARAM>(ui),TRUE);
         for(HWND h:{booksLabel,chaptersLabel,passage}) if(h) SendMessageW(h,WM_SETFONT,reinterpret_cast<WPARAM>(heading),TRUE);
@@ -560,16 +588,23 @@ private:
         const int chapterWidth=px(64);
         const int bookX=m;
         const int chapterX=bookX+bookWidth+gap;
-        const int readingX=chapterX+chapterWidth+gap;
+        const int readingX=readingOnly?m:chapterX+chapterWidth+gap;
         const int readingWidth=w-readingX-m;
         const bool wrapSearch=w<px(570);
         const int yTop=px(54), topList=px(102), ySearch=h-px(wrapSearch?85:57), topBottom=ySearch-gap;
         const int buttonStep=std::min(px(65),std::max(3,(w-2*m)/static_cast<int>(buttons.size())));
         for(size_t i=0;i<buttons.size();++i)
             resize(buttons[i],m+static_cast<int>(i)*buttonStep,px(4),std::min(px(62),buttonStep-2),px(36));
-        resize(editionLabel,w-px(246),yTop+px(4),px(38),px(20));
-        resize(edition,w-px(204),yTop,px(196),px(188));
-        resize(booksLabel,bookX,yTop,px(100),px(20));
+        const int editionX=w-px(204), editionLabelX=w-px(246);
+        const int modeW=px(93), modeX=editionLabelX-gap-modeW;
+        const bool showMode=modeX>=bookX+px(37);
+        const HWND previousFocus=GetFocus();
+        showControl(readModeToggle,showMode);
+        resize(readModeToggle,modeX,yTop,modeW,px(22));
+        if(!showMode&&previousFocus==readModeToggle) focusIfUseful(showingResults?results:reader);
+        resize(editionLabel,editionLabelX,yTop+px(4),px(38),px(20));
+        resize(edition,editionX,yTop,px(196),px(188));
+        resize(booksLabel,bookX,yTop,showMode?std::min(px(100),modeX-bookX-px(3)):px(100),px(20));
         resize(oldBooks,bookX,yTop+px(21),px(54),px(22));
         resize(newBooks,bookX+px(57),yTop+px(21),px(54),px(22));
         resize(chaptersLabel,chapterX,yTop+px(26),chapterWidth,px(20));
@@ -1523,7 +1558,10 @@ private:
             case ID_CLOSE_RESULTS: resultView(false); SetFocus(reader); break;
             case ID_GO_RESULT: openResult(); break;
             case ID_RESULTS: if(notification==LBN_DBLCLK) openResult(); break;
-            case ID_TOOLS: SetFocus(booksBox); break;
+            case ID_TOOLS:
+                if(readingOnly) setReadingMode(false);
+                focusIfUseful(booksBox);
+                break;
             case ID_TOOLS+1: focusFind(); break;
             case ID_TOOLS+2: copy(); break;
             case ID_TOOLS+3: bookmarks(); break;
@@ -1534,6 +1572,7 @@ private:
                 changeBookmark(static_cast<UINT>(id)); break;
             case ID_RECENT_MENU: recentMenu(); break;
             case ID_RECENT_CLEAR: clearRecent(); break;
+            case ID_READ_MODE: if(notification==BN_CLICKED) setReadingMode(!readingOnly); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;
         }

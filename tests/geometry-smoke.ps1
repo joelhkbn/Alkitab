@@ -1,4 +1,4 @@
-param([string]$Binary=(Join-Path (Join-Path $PSScriptRoot '..') 'build\Alkitab-Klasik.exe'), [switch]$CompactProbe, [ValidateRange(0,80)][int]$StressCycles=0)
+param([string]$Binary=(Join-Path (Join-Path $PSScriptRoot '..') 'build\Alkitab-Klasik.exe'), [switch]$CompactProbe, [ValidateRange(0,80)][int]$StressCycles=0, [int]$ReadingModeCommand=0)
 $ErrorActionPreference='Stop'
 Add-Type -Path "$PSScriptRoot\BibleUiProbe.cs"
 Add-Type @'
@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 public static class BibleGeom {
  [StructLayout(LayoutKind.Sequential)] public struct Rect {public int l,t,r,b;public int W{get{return r-l;}} public int H{get{return b-t;}}}
  [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr process,uint flag);
+ [DllImport("user32.dll")] public static extern IntPtr GetNextDlgTabItem(IntPtr dialog,IntPtr current,bool backward);
  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr x);
  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out Rect r);
@@ -170,6 +171,40 @@ try {
   }
   if($f.Count){$failed=$true}
   "requested $($pair[0])x$($pair[1]), actual $($outer.W)x$($outer.H), client $($c.W)x$($c.H), reader $($r[1008].W)x$($r[1008].H), search $($r[1009].W)px: $(if($f.Count){$f -join '; '}else{'PASS'})"
+ }
+ if($ReadingModeCommand){
+  function TabIds(){
+   $cursor=[IntPtr]::Zero;$visited=@{}
+   for($i=0;$i -lt 120;$i++){
+    $cursor=[BibleGeom]::GetNextDlgTabItem($h,$cursor,$false)
+    if($cursor -eq [IntPtr]::Zero -or $visited.ContainsKey($cursor)){break}
+    $visited[$cursor]=$true
+    [BibleUi]::GetDlgCtrlID($cursor)
+   }
+  }
+  foreach($size in @(@(1080,690),@([int](695*$dpi/96),[int](420*$dpi/96)))){
+   if(![BibleGeom]::Size($h,$size[0],$size[1])){throw 'Mode Baca sizing failed'}
+   $original=[BibleGeom]::Bounds($h,$ctl[1008])
+   $tabBefore=@(TabIds)
+   [void][BibleUi]::Send($h,0x111,$ReadingModeCommand,[IntPtr]::Zero)
+   $focusBounds=[BibleGeom]::Bounds($h,$ctl[1008])
+   $tabMode=@(TabIds)
+   if(!$tabBefore.Count -or !$tabMode.Count){throw 'Win32 dialog tab chain empty; keyboard test not verifiable'}
+   $occluded=@(1004,1005,1009,1010) | Where-Object {-not [BibleGeom]::LocalVisible($ctl[$_])}
+   foreach($id in $occluded){
+    if($tabMode -contains $id){"FAIL reading-mode hidden control $id in tab chain";$failed=$true}
+   }
+   if(!$occluded.Count -or $focusBounds.W -le $original.W -or $focusBounds.H -le 0){
+    "FAIL Mode Baca did not add room for reading";$failed=$true
+   }
+   if($tabMode -notcontains 1008){"FAIL reader is unreachable by tab in Mode Baca";$failed=$true}
+   [void][BibleUi]::Send($h,0x111,$ReadingModeCommand,[IntPtr]::Zero)
+   $restored=[BibleGeom]::Bounds($h,$ctl[1008]);$tabAfter=@(TabIds)
+   if($restored.W -ne $original.W -or $restored.H -ne $original.H -or (($tabAfter -join ',') -ne ($tabBefore -join ','))){
+    "FAIL reader bounds or tab order not restored";$failed=$true
+   }
+   "Mode Baca $($size[0])x$($size[1]): reader $($original.W)x$($original.H) -> $($focusBounds.W)x$($focusBounds.H); hidden ids $($occluded -join ',') out of tab chain; normal tab order restored"
+  }
  }
  if($StressCycles){
   function ResizeSearchLoop([int]$round){
