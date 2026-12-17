@@ -19,7 +19,7 @@ private:
     Card content;
     std::optional<Rendered> image;
     Size renderedSize{};
-    Theme renderedTheme=Theme::terang;
+    Theme renderedTheme=Theme::sketsa;
     bool initialized=false,previewAttached=false;
     HWND heading=nullptr,canvas=nullptr,ratioLabel=nullptr,ratio=nullptr,styleLabel=nullptr,style=nullptr;
     HWND widthLabel=nullptr,widthBox=nullptr,heightLabel=nullptr,heightBox=nullptr,dimensions=nullptr;
@@ -36,6 +36,7 @@ private:
         const auto index=SendMessageW(style,CB_GETCURSEL,0,0);
         if(index==1) return Theme::klasik;
         if(index==2) return Theme::malam;
+        if(index==3) return Theme::sketsa;
         return Theme::terang;
     }
     static int positive(const std::wstring& value) {
@@ -185,11 +186,12 @@ private:
         }
         comboItem(ratio,L"Rasio khusus (A : B)");
         comboItem(ratio,L"Ukuran khusus (piksel)");
-        SendMessageW(ratio,CB_SETCURSEL,0,0);
+        SendMessageW(ratio,CB_SETCURSEL,bible::verse_card::default_preset,0);
         styleLabel=ui(L"STATIC",L"Gaya kartu",SS_LEFT);
         style=ui(L"COMBOBOX",L"",WS_VSCROLL|WS_TABSTOP|CBS_DROPDOWNLIST,Style);
         comboItem(style,L"Terang"); comboItem(style,L"Klasik"); comboItem(style,L"Malam");
-        SendMessageW(style,CB_SETCURSEL,0,0);
+        comboItem(style,L"Sketsa");
+        SendMessageW(style,CB_SETCURSEL,3,0);
         widthLabel=ui(L"STATIC",L"Lebar",SS_LEFT);
         widthBox=ui(L"EDIT",L"1080",WS_TABSTOP|ES_NUMBER|ES_AUTOHSCROLL,Width,WS_EX_CLIENTEDGE);
         heightLabel=ui(L"STATIC",L"Tinggi",SS_LEFT);

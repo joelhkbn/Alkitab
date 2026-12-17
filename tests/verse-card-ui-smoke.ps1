@@ -274,24 +274,33 @@ try {
  $originalStatus=Status $app
  $panel=Open-Card $app
  Check ((Dialog-Labels $panel) -match 'Yohanes 3:16\s*·\s*AYT') 'current verse makes a card with exact source edition'
- Check-Size $panel 1920 1080 'default 16:9'
+ Check-Size $panel 1080 1920 'default 9:16'
+ Check ($desktop.Text((Control $panel 2171)) -ceq 'Sketsa') 'default card uses Sketsa, independent of reader colors'
  Check ((Export-Enabled $panel) -and (Card-Status $panel) -match 'Pratinjau siap') 'default preview is ready (does not export)'
  $presets=@(
-  @('9:16',1080,1920),@('1:1',1080,1080),@('3:4',1080,1440),
-  @('4:3',1440,1080),@('4:5',1080,1350),@('16:9',1920,1080))
+  @('16:9',1920,1080),@('9:16',1080,1920),@('1:1',1080,1080),
+  @('3:4',1080,1440),@('4:3',1440,1080),@('4:5',1080,1350))
  for($i=0;$i -lt $presets.Count;$i++){
   $entry=$presets[$i]
-  Select-Combo $panel 2170 (($i+1)%6)
+  Select-Combo $panel 2170 $i
   Check (!(Export-Enabled $panel)) "switch to $($entry[0]) prevents exporting stale preview"
   Click $panel 2174
   Check-Size $panel $entry[1] $entry[2] "preset $($entry[0])"
   Check ((Export-Enabled $panel) -and (Card-Status $panel) -match 'Pratinjau siap') "preset $($entry[0]) ready after refresh"
+ }
+ foreach($i in 0..1){
+  Select-Combo $panel 2171 $i
+  Click $panel 2174
+  Check ((Export-Enabled $panel) -and ($desktop.Text((Control $panel 2171)) -ceq @('Terang','Klasik')[$i])) 'prior theme still works'
  }
  Select-Combo $panel 2171 2
  Check (!(Export-Enabled $panel)) 'theme change invalidates previous preview'
  Click $panel 2174
  Check ((Export-Enabled $panel)) 'theme refresh enables PNG export without opening the file dialog'
 
+ Select-Combo $panel 2171 3
+ Click $panel 2174
+ Check ((Export-Enabled $panel) -and $desktop.Text((Control $panel 2171)) -ceq 'Sketsa') 'Sketsa is reselectable'
  Select-Combo $panel 2170 6
  Check ($desktop.Enabled((Control $panel 2172)) -and $desktop.Enabled((Control $panel 2173))) 'custom ratio exposes enabled inputs'
  Edit-Size $panel 2172 '0'

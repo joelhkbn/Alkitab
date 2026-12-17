@@ -17,7 +17,7 @@ namespace Gdiplus { class Bitmap; }
 
 namespace bible::verse_card {
 
-enum class Theme { terang, klasik, malam };
+enum class Theme { terang, klasik, malam, sketsa };
 enum class Result {
     ok,
     invalid_input,
@@ -49,7 +49,7 @@ private:
     friend Result save_png(const Rendered&, const std::filesystem::path&);
 };
 
-Rendered render_card(const Card& card, Theme theme = Theme::terang);
+Rendered render_card(const Card& card, Theme theme = Theme::sketsa);
 bool draw_preview(HDC target, const RECT& bounds, const Rendered& card);
 Result save_png(const Rendered& card, const std::filesystem::path& target);
 const wchar_t* result_message(Result status) noexcept;

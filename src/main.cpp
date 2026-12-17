@@ -2366,7 +2366,7 @@ private:
         }
         const HWND before=GetFocus();
         VerseCardDialog panel(instance,window,bible::verse_card::Card{
-            bible::verse_card::presets.front().pixels,std::move(body),payload->reference,active->label});
+            bible::verse_card::presets[bible::verse_card::default_preset].pixels,std::move(body),payload->reference,active->label});
         if(panel.run()==-1) setStatus(L"Jendela Buat Kartu Ayat tidak bisa dibuka.");
         else if(!panel.outcome.empty()) setStatus(panel.outcome);
         focusIfUseful(before);

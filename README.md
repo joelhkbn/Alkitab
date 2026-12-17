@@ -36,7 +36,10 @@ Judul resmi AYT ditampilkan sebelum ayat pembuka di panel bacaan. Judul bukan ku
 ## Kartu Ayat
 
 Gunakan Bahan > Buat Kartu Ayat setelah memilih ayat. Pratinjau dan PNG
-dibuat di Windows tanpa internet. Tersedia 16:9, 9:16, 1:1, 3:4, 4:3,
+dibuat di Windows tanpa internet. Gaya awal Sketsa (9:16) memadukan latar
+biru gelap polos, teks serif rata tengah, salib dan gambar Alkitab dari
+goresan vektor. Gaya Terang, Klasik, dan Malam tetap tersedia.
+Pilih ukuran 16:9, 9:16, 1:1, 3:4, 4:3,
 4:5, dan rasio/ukuran kustom. Kartu memuat teks ayat dan atribusi edisi,
 bukan judul perikop. Edisi DEMO tidak bisa diekspor. Jalankan
 tests/run-qa.ps1 -ReferenceTools -AytHeadings -VerseCards untuk cakupan lengkap.

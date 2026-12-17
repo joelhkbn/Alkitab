@@ -33,6 +33,7 @@ inline constexpr std::array<Preset,6> presets{{
     {L"4:5",{1080,1350}}
 }};
 
+inline constexpr std::size_t default_preset = 1; // Vertical phone wallpaper (9:16).
 inline constexpr int min_dimension=240;
 inline constexpr int max_dimension=4096;
 inline constexpr int max_aspect=8; // Limit extremely elongated artwork.

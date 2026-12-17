@@ -67,7 +67,8 @@ Menu Bahan
   tafsiran. Paket demo sumber tidak menyertakan data tersebut.
 
 - Buat Kartu Ayat: sorot ayat di panel bacaan atau buka rujukan rentang,
-  lalu pilih Bahan > Buat Kartu Ayat. Pilih rasio dan gaya, periksa
+  lalu pilih Bahan > Buat Kartu Ayat. Gaya awal Sketsa, rasio 9:16.
+  Pilih rasio dan gaya lain bila perlu, tekan Perbarui pratinjau, periksa
   pratinjau, lalu pilih Simpan PNG. Judul perikop bukan bagian dari
   gambar. Teks terlalu panjang tidak dipotong; pilih ayat lebih sedikit
   atau ukuran lain. Penulisan gambar hanya dilakukan ke lokasi pilihan.

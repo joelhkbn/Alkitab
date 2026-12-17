@@ -12,6 +12,8 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
+#include <initializer_list>
 
 #pragma comment(lib, "gdiplus.lib")
 #pragma comment(lib, "ole32.lib")
@@ -80,6 +82,7 @@ struct FontSet {
 struct TextFit {
     float size = 0.0f;
     float height = 0.0f;
+    float width = 0.0f;
 };
 
 bool measure(Graphics& gfx, const std::wstring& text, const FontFamily* family,
@@ -95,7 +98,7 @@ bool measure(Graphics& gfx, const std::wstring& text, const FontFamily* family,
     while (required && detail::blank(text[required - 1])) --required;
     if (rc != Ok || used < static_cast<INT>(required) || lines < 1 ||
         ink.Width > box.Width + 0.75f || ink.Height > box.Height + 0.75f) return false;
-    out = {px, ink.Height};
+    out = {px, ink.Height, ink.Width};
     return true;
 }
 
@@ -158,6 +161,135 @@ bool decorate(Graphics& gfx, const Palette& p, Theme theme, float w, float h, fl
     return gfx.FillPolygon(&jewel, gem, 4) == Ok;
 }
 
+// Local brush marks, not a bitmap: the line weight and the book's position
+// follow the type block rather than a fixed crop of a portrait template.
+bool draw_sketch_marks(Graphics& gfx, const Color& ink, float cx, float top,
+                       float bookX, float bookY, float unit) {
+    auto map = [](float x, float y, float k, const PointF& p) {
+        return PointF(x + k * p.X, y + k * p.Y);
+    };
+    SolidBrush brush(ink);
+    const auto shape = [&](std::initializer_list<PointF> points) {
+        std::vector<PointF> path;
+        for (const auto& p : points) path.push_back(map(cx, top, unit, p));
+        return gfx.FillPolygon(&brush, path.data(), static_cast<INT>(path.size())) == Ok;
+    };
+    if (!shape({{-4,4},{-2,2},{-1,4},{1,1},{2,2},{4,0},{5,4},{5,9},{4,17},{4,26},
+                {3,40},{1,53},{0,64},{-1,63},{-3,68},{-4,67},{-6,69},{-8,66},
+                {-8,61},{-7,53},{-6,43},{-5,29},{-5,18}}) ||
+        !shape({{-26,23},{-22,20},{-17,20},{-6,18},{2,18},{11,16},{21,15},
+                {21,16},{24,16},{26,19},{24,22},{22,23},{18,24},{13,24},
+                {6,25},{-5,27},{-15,29},{-25,29},{-24,27},{-26,26},{-25,24}})) return false;
+    // Fine uneven bristles keep the ends soft at phone and wallpaper sizes.
+    Pen dry(Color(178,249,249,247), (std::max)(.6f, unit * .76f));
+    const auto stroke = [&](float x1, float y1, float x2, float y2) {
+        return gfx.DrawLine(&dry, cx + x1 * unit, top + y1 * unit,
+                            cx + x2 * unit, top + y2 * unit) == Ok;
+    };
+    if (!stroke(-4.8f,1,-5.9f,32) || !stroke(5.3f,3,4.2f,27) ||
+        !stroke(-6.5f,41,-9,64) || !stroke(3.4f,41,.2f,65) ||
+        !stroke(-25,21,-3,17) || !stroke(-24,30,-6,27) ||
+        !stroke(2,17,22,14) || !stroke(5,26,23,23)) return false;
+    Pen pen(ink, (std::max)(1.05f, unit * 2.25f));
+    pen.SetLineJoin(LineJoinRound);
+    pen.SetStartCap(LineCapRound); pen.SetEndCap(LineCapRound);
+    const auto line = [&](std::initializer_list<PointF> points) {
+        std::vector<PointF> path;
+        for (const auto& p : points) path.push_back(map(bookX, bookY, unit, p));
+        return gfx.DrawLines(&pen, path.data(), static_cast<INT>(path.size())) == Ok;
+    };
+    // Hard cover, inset pages, cloth spine, bookmark, cover cross and three glints.
+    return line({{10,35},{40,30},{78,24},{83,55},{88,81},{92,111},{61,116},{24,121},
+                 {20,93},{15,68},{10,35}}) &&
+           line({{10,35},{2,28},{29,23},{67,18},{70,24}}) &&
+           line({{2,28},{6,54},{11,82},{15,113},{24,121}}) &&
+           line({{9,30},{32,26},{62,21}}) &&
+           line({{30,121},{33,139},{40,134},{47,138},{44,119}}) &&
+           line({{48,50},{51,66},{54,85}}) && line({{38,62},{49,60},{62,58}}) &&
+           line({{65,10},{63,1}}) && line({{82,15},{88,7}}) && line({{91,29},{99,28}});
+}
+
+Result render_sketch(Graphics& gfx, const Card& card, const Credit& credit,
+                     float w, float h, float s, float& font_size) {
+    const Color ink(249,249,247);
+    if (gfx.Clear(Color(35,39,51)) != Ok) return Result::draw_failed;
+    FontSet body(L"Garamond", true), ui(L"Segoe UI", false);
+    StringFormat fmt(StringFormat::GenericDefault());
+    fmt.SetFormatFlags(StringFormatFlagsLineLimit);
+    fmt.SetTrimming(StringTrimmingNone);
+    fmt.SetAlignment(StringAlignmentCenter);
+    fmt.SetLineAlignment(StringAlignmentNear);
+
+    auto source = card.edition + L" \u00b7 " + credit.text;
+    const auto split = source.find(L'\n');
+    if (split != std::wstring::npos) source.replace(split, 1, L" \u00b7 ");
+    const RectF foot_area(w * .06f, 0, w * .88f, s * .19f);
+    const auto foot = fit_text(gfx, source, ui.family, FontStyleRegular,
+                               (std::max)(8.0f, s * .014f), s * .016f, foot_area, fmt);
+    if (!foot) return Result::text_too_long;
+    const float foot_y = h - s * .045f - foot->height;
+    const float unit = s / 736.0f;
+    const float width = (std::min)(w * .706f, s * 1.28f);
+    const float left = (w - width) * .5f;
+    const float cross_space = 85.0f * unit;
+    const float book_height = 142.0f * unit;
+    const float gap = .002f * s;
+    const auto min_px = (std::max)(15.0f, s * .027f);
+    const auto max_px = (std::max)(min_px, (std::min)(w * .059f, s * .075f));
+    const auto reference = fit_text(gfx, card.reference, body.family, FontStyleRegular,
+                                    (std::max)(10.0f, s * .022f), max_px,
+                                    RectF(left, 0, width, h * .135f), fmt);
+    if (!reference) return Result::text_too_long;
+    const float usable = foot_y - s * .085f - cross_space - gap;
+    const float verse_limit = usable - (std::max)(reference->height, book_height);
+    const auto verse = fit_text(gfx, card.verse, body.family, FontStyleRegular,
+                                min_px, max_px, RectF(left, 0, width, verse_limit), fmt);
+    if (!verse) return Result::text_too_long;
+
+    // Keep a small, centered citation directly under the last line. Measure the
+    // last visible glyph before tucking the sketch into otherwise empty space.
+    const float ref_px = (std::min)(reference->size, verse->size);
+    TextFit ref{};
+    if (!measure(gfx, card.reference, body.family, FontStyleRegular, ref_px,
+                 RectF(left, 0, width, h * .135f), fmt, ref)) return Result::text_too_long;
+    const float book_width = 100.0f * unit;
+    const float ref_left = (w - ref.width) * .5f;
+    const float book_x = (std::max)(s * .045f, (std::min)(left + s * .015f,
+                                  ref_left - book_width - s * .034f));
+    const bool below = ref_left < book_x + book_width + s * .016f;
+    float tuck = 0;
+    const auto last = card.verse.find_last_not_of(L" \t\r\n");
+    if (!below && last != std::wstring::npos) {
+        Font font(body.family, verse->size, FontStyleRegular, UnitPixel);
+        RectF last_glyph;
+        StringFormat probe(&fmt);
+        CharacterRange tail(static_cast<INT>(last), 1);
+        Region region;
+        if (probe.SetMeasurableCharacterRanges(1, &tail) == Ok &&
+            gfx.MeasureCharacterRanges(card.verse.c_str(), static_cast<INT>(card.verse.size()),
+                                       &font, RectF(left, 0, width, verse_limit), &probe, 1, &region) == Ok &&
+            region.GetBounds(&last_glyph, &gfx) == Ok && last_glyph.Width > 0 &&
+            w - last_glyph.GetRight() > book_x + book_width + s * .038f)
+            tuck = (std::min)(verse->size * .58f, 24.0f * unit);
+    }
+    const float ref_offset = cross_space + verse->height + gap;
+    const float book_offset = ref_offset - tuck + (below ? ref.height : 0);
+    const float bottom = (std::max)(book_offset + book_height, ref_offset + ref.height);
+    if (bottom > foot_y - s * .065f) return Result::text_too_long;
+    const float top = (std::min)((h - bottom) * .5f + s * .012f, foot_y - s * .024f - bottom);
+    if (top < 0) return Result::text_too_long;
+    if (!draw_sketch_marks(gfx, ink, w * .5f, top, book_x, top + book_offset, unit) ||
+        !draw_text(gfx, card.verse, body.family, FontStyleRegular, *verse,
+                   RectF(left, top + cross_space, width, verse_limit), fmt, ink) ||
+        !draw_text(gfx, card.reference, body.family, FontStyleRegular, ref,
+                   RectF(left, top + ref_offset, width, h * .135f), fmt, ink) ||
+        !draw_text(gfx, source, ui.family, FontStyleRegular, *foot,
+                   RectF(foot_area.X, foot_y, foot_area.Width, foot_area.Height), fmt,
+                   Color(159,165,180))) return Result::draw_failed;
+    font_size = verse->size;
+    return Result::ok;
+}
+
 bool png_path(const std::filesystem::path& path) {
     auto ext = path.extension().wstring();
     for (auto& ch : ext) if (ch >= L'A' && ch <= L'Z') ch = static_cast<wchar_t>(ch + 32);
@@ -210,16 +342,24 @@ Rendered render_card(const Card& card, Theme theme) {
             out.status = Result::draw_failed;
             return out;
         }
-        const auto p = palette(theme);
         const float w = static_cast<float>(card.size.width);
         const float h = static_cast<float>(card.size.height);
         const auto s = (std::min)(w, h);
+        const auto credit = credit_for(card.edition);
+        if (theme == Theme::sketsa) {
+            out.status = render_sketch(gfx, card, credit, w, h, s, out.fit_font);
+            if (out.status != Result::ok) return out;
+            gfx.Flush(FlushIntentionSync);
+            out.export_allowed_ = credit.approved;
+            out.image_ = std::move(image);
+            return out;
+        }
+        const auto p = palette(theme);
         const auto inset = w * .113f;
         const auto span = w - 2.0f * inset;
         const RectF verse_box(inset, h * .177f, span, h * .483f);
         const RectF ref_box(inset, h * .704f, span, h * .098f);
         const RectF credit_box(inset, h * .817f, span, h * .117f);
-        const auto credit = credit_for(card.edition);
         const std::wstring reference = card.reference + L" \u00b7 " + card.edition;
         FontSet copy(theme == Theme::klasik ? L"Cambria" : L"Georgia", true);
         FontSet ui(L"Segoe UI", false);
