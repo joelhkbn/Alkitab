@@ -2,6 +2,8 @@
 
 Pembaca Alkitab desktop Windows x64 berbasis C++17 dan Win32. Tata letaknya mengikuti aplikasi Windows klasik: daftar kitab dan pasal di kiri, panel ayat di kanan, dan pencarian di bawah. Tidak perlu akun atau jaringan untuk membaca edisi yang sudah tersedia.
 
+[Baca panduan pengguna lengkap](docs/panduan-pengguna.md) untuk mengikuti alur baca, studi, peta, dan Kartu Ayat.
+
 ## Panduan cepat
 
 Panduan muncul ketika aplikasi dibuka. Centang **Jangan tampilkan lagi**
