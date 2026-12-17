@@ -5,7 +5,10 @@ Windows x64. Portable; tidak perlu installer, akun, atau koneksi internet.
 2. Buka Alkitab-Klasik.exe. Biarkan folder data di samping EXE.
 3. Pilih edisi, kitab, dan pasal. Gunakan Ctrl+K untuk pencarian atau
    referensi seperti Kej 1:3. Tombol Salin menyalin ayat beserta rujukan.
-4. Posisi bacaan dan ukuran huruf disimpan di profil Windows ini.
+4. Saat membaca, tekan Ctrl+D untuk menyimpan atau melepas penanda. Buka
+   Tampilan > Daftar penanda untuk kembali ke ayat tersimpan pada edisi aktif.
+   Maksimal 30 penanda per edisi. Dari hasil cari, buka ayatnya dulu.
+5. Posisi baca, ukuran huruf, dan penanda disimpan di profil Windows ini.
    Pengaturan tidak ikut terbawa saat folder dipindah ke komputer lain.
 
 Edisi dalam paket preview lengkap:
@@ -25,3 +28,8 @@ menampilkan peringatan, jangan matikan fitur keamanan sistem.
 Sumber resmi AYT: https://ayt.co/hakcipta dan https://github.com/sabdacode/ayt
 Sumber AGS: https://www.ebible.org/Scriptures/details.php?id=indags
 Sumber WEB: https://www.ebible.org/find/details.php?id=engwebp
+
+Riwayat bacaan: Ctrl+H membuka 10 lokasi terakhir di edisi aktif. Riwayat
+tersimpan lokal saat menutup aplikasi dengan normal atau saat pindah edisi.
+Kata pencarian tidak disimpan. Tombol Riwayat di toolbar tetap untuk kembali
+ke lokasi sebelumnya dalam sesi yang sedang berjalan.
