@@ -9,4 +9,8 @@ if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\reader_tests.obj" /Fe"build\reader_tests.exe" "tests\reader_tests.cpp"
 if errorlevel 1 exit /b 1
 build\reader_tests.exe
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\clipboard_format_tests.obj" /Fe"build\clipboard_format_tests.exe" "tests\clipboard_format_tests.cpp"
+if errorlevel 1 exit /b 1
+build\clipboard_format_tests.exe
 exit /b %ERRORLEVEL%

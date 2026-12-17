@@ -18,6 +18,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "clipboard_format.hpp"
 #include "reader.hpp"
 
 namespace fs = std::filesystem;
@@ -1021,16 +1022,10 @@ private:
             }
         }
         if(pending.empty()) pending.push_back(spans.front().index);
-        const auto& first=data.verses[pending.front()];
-        std::wstring ref=bible::reference(first);
-        if(pending.size()>1) ref+=L"–"+std::to_wstring(data.verses[pending.back()].number);
-        std::wstring clipboard=ref+L" ("+active->label+L")\r\n";
-        for(size_t id:pending) {
-            const auto& v=data.verses[id];
-            if(pending.size()>1) clipboard+=std::to_wstring(v.number)+L" ";
-            clipboard+=v.text;
-            if(id!=pending.back()) clipboard+=L"\r\n";
-        }
+        const auto payload=bible::format_selection_copy(data,pending,active->label);
+        if(!payload) { setStatus(L"Ayat terpilih tidak bisa disalin."); return; }
+        const std::wstring& clipboard=payload->text;
+        const std::wstring& ref=payload->reference;
         const SIZE_T bytes=(clipboard.size()+1)*sizeof(wchar_t);
         HGLOBAL h=GlobalAlloc(GMEM_MOVEABLE,bytes);
         if(!h) return;

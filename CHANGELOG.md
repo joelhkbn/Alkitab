@@ -6,6 +6,7 @@
 - Mengganti kata, cakupan, pasal, atau edisi tidak lagi membuat tombol hasil berikutnya membuka hasil lama.
 - Aplikasi kembali ke ayat pertama yang sedang terlihat terakhir kali, dan mengingat ukuran huruf.
 - Penanda kini disimpan lokal per edisi dan tetap ada setelah aplikasi dibuka ulang. Ctrl+D menambah atau menghapus penanda untuk bagian yang sedang dibaca.
+- Format salin menyertakan edisi dan rujukan, menjaga Unicode serta nomor ayat asli pada edisi dengan jeda penomoran.
 - Jendela menyesuaikan area layar; label status edisi tidak saling tumpang tindih.
 - Paket portable membaca data hanya dari folder `data` sendiri. Paket tidak dibuat bila edisi yang dipin hilang atau berubah.
 - Checkout publik tetap hanya berisi kode dan teks demo; lihat panduan untuk menyiapkan edisi dari sumber masing-masing.
