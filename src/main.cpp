@@ -17,10 +17,13 @@
 #include <limits>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
 #include "clipboard_format.hpp"
+#include "bulk_references.hpp"
+#include "cross_refs.hpp"
 #include "edition_compare.hpp"
 #include "reader.hpp"
 #include "reader_shortcuts.hpp"
@@ -39,6 +42,7 @@ constexpr UINT ID_CLOSE_RESULTS=1018, ID_GO_RESULT=1019, ID_ABOUT=1020, ID_QUIT=
 constexpr UINT ID_TOOLS=1100, ID_BOOKMARK_ADD=1110, ID_BOOKMARK_REMOVE=1111, ID_BOOKMARK_TOGGLE=1112;
 constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_READ_MODE=1140, ID_BOOKMARK_BASE=1200, ID_RECENT_BASE=1300;
 constexpr UINT ID_VERSE_NOTE=1150, ID_VERSE_LISTS=1151, ID_EDITION_COMPARE=1152;
+constexpr UINT ID_RELATED=1153, ID_BULK_REFS=1154;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
@@ -462,6 +466,8 @@ bool sameListEntry(const bible::verse_lists::Entry& a,const bible::verse_lists::
         bible::detail::book_key(a.book)==bible::detail::book_key(b.book);
 }
 
+#include "study_refs_dialog.hpp"
+
 class VerseListsDialog final : public ReadingDialog {
 public:
     using Entry=bible::verse_lists::Entry;
@@ -758,6 +764,7 @@ private:
     const Edition* active=nullptr;
     std::vector<const Edition*> available;
     bible::Data data;
+    bible::cross_refs::Index crossReferences;
     std::vector<Book> books;
     std::vector<std::pair<int,int>> locations;
     std::vector<int> visibleBooks;
@@ -928,6 +935,9 @@ private:
         AppendMenuW(bahan,MF_STRING,ID_VERSE_NOTE,L"Catatan Ayat…");
         AppendMenuW(bahan,MF_STRING,ID_VERSE_LISTS,L"Daftar Ayat…");
         AppendMenuW(bahan,MF_STRING,ID_EDITION_COMPARE,L"Bandingkan Edisi…");
+        AppendMenuW(bahan,MF_SEPARATOR,0,nullptr);
+        AppendMenuW(bahan,MF_STRING,ID_RELATED,L"Ayat Terkait…");
+        AppendMenuW(bahan,MF_STRING,ID_BULK_REFS,L"Kumpulkan Rujukan…");
         AppendMenuW(help,MF_STRING,ID_ABOUT,L"Tentang & sumber teks");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(file),L"&Alkitab");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(view),L"&Tampilan");
@@ -2097,6 +2107,139 @@ private:
         EditionCompareDialog panel(instance,window,reference+L"\r\nRujukan sama dicocokkan berdasarkan kitab, pasal dan nomor ayat.",std::move(output));
         if(panel.run()==-1) setStatus(L"Jendela Bandingkan Edisi tidak bisa dibuka.");
     }
+    fs::path referencesListPath() const {
+        return settings.empty()?fs::path{}:settings.parent_path()/L"verse-lists.tsv";
+    }
+    int relatedBook(std::wstring_view name) const {
+        const auto key=bible::cross_refs::canonical_book(name);
+        if(key.empty()) return -1;
+        for(size_t i=0;i<books.size();++i)
+            if(bible::detail::book_key(books[i].name)==key) return static_cast<int>(i);
+        return -1;
+    }
+    StudyReferenceRow relatedRow(const bible::cross_refs::Target& target) const {
+        const int startBook=relatedBook(target.book);
+        const int endBook=target.is_range()?relatedBook(target.end_book):startBook;
+        const auto startLabel=startBook>=0?books[startBook].name:target.book;
+        const auto endLabel=endBook>=0?books[endBook].name:target.end_book;
+        const int endChapter=target.is_range()?target.end_chapter:target.chapter;
+        const int endVerse=target.is_range()?target.end_verse:target.verse;
+        StudyReferenceRow row;
+        row.reference=startLabel+L" "+std::to_wstring(target.chapter)+L":"+std::to_wstring(target.verse);
+        if(target.is_range()) {
+            row.reference+=L"–";
+            if(target.book!=target.end_book) row.reference+=endLabel+L" ";
+            if(target.book!=target.end_book||endChapter!=target.chapter)
+                row.reference+=std::to_wstring(endChapter)+L":";
+            row.reference+=std::to_wstring(endVerse);
+        }
+        if(startBook<0||endBook<0||endBook<startBook) {
+            row.problem=L"Kitab rujukan tidak tersedia di edisi ini."; return row;
+        }
+        const auto& startChapters=books[startBook].chapters;
+        const auto& endChapters=books[endBook].chapters;
+        const auto beginning=std::find_if(startChapters.cbegin(),startChapters.cend(),
+            [&](const Chapter& c){return c.number==target.chapter;});
+        const auto ending=std::find_if(endChapters.cbegin(),endChapters.cend(),
+            [&](const Chapter& c){return c.number==endChapter;});
+        if(beginning==startChapters.end()||ending==endChapters.end()) {
+            row.problem=L"Pasal rujukan tidak tersedia di edisi ini."; return row;
+        }
+        const auto hasVerse=[&](const Chapter& c,int verse) {
+            return std::any_of(c.indexes.cbegin(),c.indexes.cend(),[&](size_t id){
+                return id<data.verses.size()&&data.verses[id].number==verse;
+            });
+        };
+        if(!hasVerse(*beginning,target.verse)||!hasVerse(*ending,endVerse)) {
+            row.problem=L"Ayat awal atau akhir rujukan tidak tersedia di edisi ini."; return row;
+        }
+        for(int b=startBook;b<=endBook;++b) {
+            const auto& chapters=books[b].chapters;
+            const auto first=b==startBook?beginning:chapters.cbegin();
+            const auto last=b==endBook?ending+1:chapters.cend();
+            int previous=0;
+            for(auto ch=first;ch!=last;++ch) {
+                if((previous>0&&ch->number!=previous+1)||ch->indexes.empty()) {
+                    row.ids.clear(); row.problem=L"Sebagian pasal tidak tersedia di edisi ini."; return row;
+                }
+                const int lower=b==startBook&&ch==beginning?target.verse:1;
+                const int upper=b==endBook&&ch==ending?endVerse:data.verses[ch->indexes.back()].number;
+                const auto before=row.ids.size();
+                for(size_t id:ch->indexes) {
+                    const int verse=data.verses[id].number;
+                    if(verse>=lower&&verse<=upper) row.ids.push_back(id);
+                    if(row.ids.size()>bible::bulk_max_verses_per_row) {
+                        row.ids.clear(); row.problem=L"Rentang terlalu panjang untuk ditampilkan sekaligus."; return row;
+                    }
+                }
+                const auto expected=static_cast<size_t>(std::max(0,upper-lower+1));
+                const auto added=row.ids.size()-before;
+                if(expected>added) row.omitted+=expected-added;
+                previous=ch->number;
+            }
+        }
+        if(row.ids.empty()) row.problem=L"Ayat rujukan tidak tersedia di edisi ini.";
+        return row;
+    }
+    void relatedVerses() {
+        const auto* sourceVerse=currentExactVerse();
+        if(!sourceVerse||!active||active->demo) { setStatus(L"Pilih ayat dari edisi Alkitab untuk melihat Ayat Terkait."); return; }
+        const auto sourceIndex=static_cast<size_t>(sourceVerse-data.verses.data());
+        if(sourceIndex>=locations.size()) return;
+        const Position origin{locations[sourceIndex].first,locations[sourceIndex].second,sourceVerse->number};
+        const auto caption=bible::reference(*sourceVerse);
+        using State=bible::cross_refs::LoadState;
+        auto state=crossReferences.state();
+        if(state!=State::Ready) {
+            if(dataDir.empty()) state=State::Missing;
+            else try { state=crossReferences.load(dataDir/L"crossrefs.tsv"); } catch(...) { state=State::Invalid; }
+        }
+        std::wstring description;
+        std::vector<StudyReferenceRow> rows;
+        if(state==State::Missing) description=L"Data Ayat Terkait belum terpasang.";
+        else if(state!=State::Ready) description=L"Data Ayat Terkait tidak bisa dibaca.";
+        else {
+            const auto& availableRows=crossReferences.rows_for(sourceVerse->book,sourceVerse->chapter,sourceVerse->number);
+            std::vector<const bible::cross_refs::Target*> ranked;
+            for(const auto& target:availableRows) ranked.push_back(&target);
+            std::stable_sort(ranked.begin(),ranked.end(),[](const auto* a,const auto* b){return a->weight>b->weight;});
+            constexpr size_t limit=80;
+            for(size_t i=0;i<std::min(ranked.size(),limit);++i) rows.push_back(relatedRow(*ranked[i]));
+            if(rows.empty()) description=L"Belum ada rujukan silang untuk ayat ini.";
+            else if(ranked.size()>limit) description=std::to_wstring(limit)+L" dari "+std::to_wstring(ranked.size())+L" rujukan ditampilkan.";
+            else description=std::to_wstring(rows.size())+L" rujukan · Klik untuk pratinjau.";
+        }
+        const HWND before=GetFocus();
+        StudyReferencesDialog panel(instance,window,data,active->label,referencesListPath(),caption,std::move(rows),std::move(description));
+        const auto result=panel.run();
+        if(result==-1) { setStatus(L"Jendela Ayat Terkait tidak bisa dibuka."); return; }
+        if(panel.opening.empty()) {
+            if(!panel.outcome.empty()) setStatus(panel.outcome);
+            focusIfUseful(before); return;
+        }
+        const size_t first=panel.opening.front(), last=panel.opening.back();
+        if(first>=locations.size()||last>=locations.size()) return;
+        const auto [b,c]=locations[first];
+        if(b<0||c<0) return;
+        const bool oneChapter=locations[first]==locations[last];
+        if(origin.book>=0&&origin.chapter>=0&&!samePosition(origin,Position{b,c,data.verses[first].number})) {
+            history.push_back(origin); if(history.size()>30) history.erase(history.begin());
+        }
+        jump(b,c,data.verses[first].number,oneChapter?data.verses[last].number:0,false);
+        focusIfUseful(reader);
+        setStatus(std::wstring(oneChapter?L"Dibuka dari Ayat Terkait: ":L"Awal rentang Ayat Terkait dibuka: ")
+            +bible::reference(data.verses[first])+L" · "+active->label);
+    }
+    void bulkReferences() {
+        if(!active||active->demo) { setStatus(L"Pilih edisi Alkitab untuk mengumpulkan rujukan."); return; }
+        const auto* sourceVerse=currentExactVerse();
+        const HWND before=GetFocus();
+        StudyReferencesDialog panel(instance,window,data,active->label,referencesListPath(),
+            sourceVerse?bible::reference(*sourceVerse):L"");
+        if(panel.run()==-1) setStatus(L"Jendela Kumpulkan Rujukan tidak bisa dibuka.");
+        else if(!panel.outcome.empty()) setStatus(panel.outcome);
+        focusIfUseful(before);
+    }
     void save() {
         if(settings.empty()||!active||!currentChapter()) return;
         std::error_code ec;
@@ -2177,6 +2320,8 @@ private:
             case ID_VERSE_NOTE: verseNote(); break;
             case ID_VERSE_LISTS: verseLists(); break;
             case ID_EDITION_COMPARE: compareEditions(); break;
+            case ID_RELATED: relatedVerses(); break;
+            case ID_BULK_REFS: bulkReferences(); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;
         }

@@ -1,4 +1,4 @@
-param([string]$Archive = (Join-Path (Split-Path -Parent $PSScriptRoot) 'Alkitab-Klasik-Preview-0.1-Windows-x64.zip'))
+param([string]$Archive = (Join-Path (Split-Path -Parent $PSScriptRoot) 'Alkitab-Klasik-Preview-0.1-Windows-x64.zip'),[switch]$ReferenceTools)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $dir=Join-Path $root ('build\qa-portable '+[Guid]::NewGuid().ToString('N'))
@@ -9,6 +9,13 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $Archive).Path,$portable)
 try {
  & (Join-Path $PSScriptRoot 'ui-smoke.ps1') -Binary (Join-Path $portable 'Alkitab-Klasik.exe')
+ if($ReferenceTools){
+  foreach($suite in @('study-ui-smoke.ps1','related-references-ui-smoke.ps1')){
+   $LASTEXITCODE=0
+   & (Join-Path $PSScriptRoot $suite) -Binary (Join-Path $portable 'Alkitab-Klasik.exe')
+   if($LASTEXITCODE -ne 0){throw "Portable suite failed: $suite ($LASTEXITCODE)"}
+  }
+ }
  Add-Type -Path $probe
  $otherData=Join-Path $outer 'data'
  [void][IO.Directory]::CreateDirectory($otherData)
@@ -76,8 +83,23 @@ try {
  }
 
 } finally {
+ function Remove-PortableTestArtifact([string]$file){
+  if(!(Test-Path -LiteralPath $file -PathType Leaf)){return}
+  for($attempt=0;$attempt -lt 12;$attempt++){
+   try {Remove-Item -LiteralPath $file -ErrorAction Stop;return}
+   catch {
+    if(!(Test-Path -LiteralPath $file -PathType Leaf)){return}
+    if($attempt -eq 11){Write-Warning "Temporary test file still busy: $([IO.Path]::GetFileName($file))";return}
+    Start-Sleep -Milliseconds 150
+   }
+  }
+ }
  $relative=@('Paket Unicode é\Alkitab-Klasik.exe','Paket Unicode é\BACA-DULU.txt','Paket Unicode é\data\ayt.tsv','Paket Unicode é\data\ags.tsv','Paket Unicode é\data\web.tsv','Paket Unicode é\data\NOTICES.txt','Paket Unicode é\data\sample.tsv','data\sample.tsv','Executable saja\Alkitab-Klasik.exe','Edisi gagal\Alkitab-Klasik.exe','Edisi gagal\data\ayt.tsv','Edisi gagal\data\ags.tsv')
- foreach($f in $relative){$p=Join-Path $outer $f;if(Test-Path -LiteralPath $p -PathType Leaf){Remove-Item -LiteralPath $p}}
+ foreach($sidecar in @('crossrefs.tsv','CROSSREFS-NOTICE.txt')){
+  $sidecarPath=Join-Path (Join-Path $portable 'data') $sidecar
+  Remove-PortableTestArtifact $sidecarPath
+ }
+ foreach($f in $relative){$p=Join-Path $outer $f;Remove-PortableTestArtifact $p}
  foreach($p in @((Join-Path $portable 'data'),$portable,(Join-Path $outer 'data'),(Join-Path $outer 'Executable saja'),(Join-Path $outer 'Edisi gagal\data'),(Join-Path $outer 'Edisi gagal'),$outer,$dir)){
   if((Test-Path -LiteralPath $p -PathType Container) -and !(Get-ChildItem -LiteralPath $p -Force)){Remove-Item -LiteralPath $p}
  }

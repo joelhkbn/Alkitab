@@ -1,4 +1,4 @@
-param([switch]$DemoOnly, [string]$PythonPath)
+param([switch]$DemoOnly, [switch]$ReferenceTools, [string]$PythonPath)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $shell=[Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
@@ -16,8 +16,8 @@ try {
   Run 'Study tools data' {& .\tests\test-study-data.bat}
   $archive=Join-Path $root 'build\Alkitab-Klasik-QA.zip'
   Run 'Package integrity' {& $shell -NoProfile -File .\tests\package-smoke.ps1}
-  Run 'Package for native smoke' {& $shell -NoProfile -File .\package-preview.ps1 -OutputPath $archive}
-  Run 'Native UI from portable package' {& $shell -NoProfile -File .\tests\portable-regression.ps1 -Archive $archive}
+  Run 'Package for native smoke' {if($ReferenceTools){& $shell -NoProfile -File .\package-preview.ps1 -OutputPath $archive -RequireCrossReferences} else {& $shell -NoProfile -File .\package-preview.ps1 -OutputPath $archive}}
+  Run 'Native UI from portable package' {if($ReferenceTools){& $shell -NoProfile -File .\tests\portable-regression.ps1 -Archive $archive -ReferenceTools} else {& $shell -NoProfile -File .\tests\portable-regression.ps1 -Archive $archive}}
   Run 'Native reader UX' {& $shell -NoProfile -File .\tests\ui-ux-extra.ps1}
   Run 'Window geometry' {& $shell -NoProfile -File .\tests\geometry-smoke.ps1}
   Run 'Optional reading mode' {& $shell -NoProfile -File .\tests\read-mode-smoke.ps1}

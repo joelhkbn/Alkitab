@@ -22,3 +22,9 @@ Checklist uji Windows: [docs/qa-checklist.md](docs/qa-checklist.md). Contoh form
 Setelah edisi disiapkan, jalankan `pwsh -NoProfile -File tests/run-qa.ps1` untuk rangkaian QA lokal. Tambahkan `-DemoOnly` untuk cek build sumber tanpa seluruh edisi.
 
 Lihat [data untuk menu Bahan](docs/data-fitur.md) dan [rencana Big QA](docs/big-qa.md).
+
+## Alat studi offline
+
+Untuk Ayat Terkait, siapkan pasangan data dengan [panduan rujukan silang](docs/data-rujukan-silang.md). Data rujukan berisi alamat ayat, bukan kutipan dari internet. Kumpulkan Rujukan menggunakan edisi yang sudah dipasang. Lihat [alur studi, contoh input, dan batas sprint](docs/sprint-studi-offline.md).
+
+Paket yang menyertakan Ayat Terkait dapat diverifikasi dengan tests/run-qa.ps1 -ReferenceTools. Flag ini mensyaratkan data rujukan dan catatan lisensi saat membuat ZIP uji.

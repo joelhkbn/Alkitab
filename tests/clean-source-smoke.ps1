@@ -1,7 +1,8 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $clone=Join-Path $root ('build\clean-source-'+[Guid]::NewGuid().ToString('N'))
-$files=@('build-win.bat','BACA-DULU.txt','src\app.ico','src\app.rc','src\app.manifest','src\main.cpp','src\reader.hpp','src\clipboard_format.hpp','src\reader_shortcuts.hpp','src\result_layout.hpp','src\edition_compare.hpp','src\verse_notes.hpp','src\verse_lists.hpp','data\sample.tsv','data\NOTICES.txt')
+$files=@('build-win.bat','BACA-DULU.txt','src\app.ico','src\app.rc','src\app.manifest','data\sample.tsv','data\NOTICES.txt')
+$files+=@(Get-ChildItem -LiteralPath (Join-Path $root 'src') -File | Where-Object {$_.Extension -in '.cpp','.h','.hpp'} | ForEach-Object {Join-Path 'src' $_.Name})
 $outfiles=@('build\Alkitab-Klasik.exe','build\main.obj','build\app.res','build\BACA-DULU.txt','build\data\sample.tsv','build\data\NOTICES.txt')
 [void][IO.Directory]::CreateDirectory((Join-Path $clone 'src'))
 [void][IO.Directory]::CreateDirectory((Join-Path $clone 'data'))
@@ -13,6 +14,7 @@ try {
  $builtData=Join-Path $clone 'build\data'
  if(!(Test-Path -LiteralPath $binary -PathType Leaf)){throw 'Missing demo executable'}
  if(@(Get-ChildItem -LiteralPath $builtData -File -Filter '*.tsv').Name -ne 'sample.tsv' -or @(Get-ChildItem -LiteralPath $builtData -File -Filter '*.tsv').Count -ne 1){throw 'Unexpected corpus files in demo build'}
+ if(Test-Path -LiteralPath (Join-Path $builtData 'CROSSREFS-NOTICE.txt')){throw 'Unexpected optional cross-reference notice in demo build'}
  Add-Type -Path (Join-Path $PSScriptRoot 'BibleUiProbe.cs')
  $start=[Diagnostics.ProcessStartInfo]::new()
  $start.FileName=$binary

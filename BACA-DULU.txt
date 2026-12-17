@@ -52,5 +52,16 @@ Menu Bahan
 - Bandingkan Edisi: lihat rujukan yang sama dari edisi yang terpasang.
   Ayat yang tidak ada tidak diganti dengan ayat terdekat.
 
+- Ayat Terkait: pilih ayat yang ingin ditelusuri, lalu buka Bahan > Ayat
+  Terkait. Klik hasil untuk mengintip teks edisi aktif. Buka ayat untuk
+  melompat; tombol Riwayat di toolbar mengembalikan ke ayat asal.
+- Kumpulkan Rujukan: tempel beberapa rujukan, dipisahkan titik koma atau
+  baris baru. Contoh: Yoh 15:1-8; Gal 5:22-23; Mzm 1. Klik Periksa.
+  Setelah semua valid, salin dengan label edisi atau pilih daftar yang
+  sudah dibuat. Tidak ada ayat pengganti untuk nomor yang tidak tersedia.
+- Data Ayat Terkait dari OpenBible.info. Atribusi dan lisensi:
+  data\CROSSREFS-NOTICE.txt. Sumber data berupa rujukan dan skor, bukan
+  tafsiran. Paket demo sumber tidak menyertakan data tersebut.
+
 Catatan dan daftar disimpan di profil Windows ini. Paket tidak berisi
 catatan pribadi atau daftar bawaan; kedua daftar mulai kosong.

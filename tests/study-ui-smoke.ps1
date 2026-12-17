@@ -260,13 +260,16 @@ function Close-App($app){
 }
 function Expected-Verse([string]$file,[string]$book,[int]$chapter,[int]$verse){
  $path=Join-Path $dataDir $file
- if(!(Test-Path -LiteralPath $path -PathType Leaf)){throw "Required installed edition data '$file' missing."}
+ if(!(Test-Path -LiteralPath $path -PathType Leaf)){throw "Required installed edition '$file' missing."}
  $tab=[string][char]9
  $prefix=$book+$tab+$chapter+$tab+$verse+$tab
- foreach($line in [IO.File]::ReadLines($path,[Text.Encoding]::UTF8)){
-  if($line.StartsWith($prefix,[StringComparison]::Ordinal)){return $line.Substring($prefix.Length).Trim()}
- }
- return $null
+ $reader=[IO.StreamReader]::new($path,[Text.Encoding]::UTF8,$true)
+ try {
+  while(($line=$reader.ReadLine()) -ne $null){
+   if($line.StartsWith($prefix,[StringComparison]::Ordinal)){return $line.Substring($prefix.Length).Trim()}
+  }
+  return $null
+ } finally {$reader.Dispose()}
 }
 function Save-Note($app,[IntPtr]$dialog,[string]$value){
  $desktop.WriteText((Control $dialog 2100),$value)
