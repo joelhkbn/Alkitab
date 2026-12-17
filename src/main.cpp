@@ -8,6 +8,7 @@
 #endif
 #include <windows.h>
 #include <commctrl.h>
+#include <objbase.h>
 #include <richedit.h>
 #include <algorithm>
 #include <array>
@@ -31,7 +32,7 @@ constexpr UINT ID_SCOPE=1010, ID_FIND=1011, ID_PREV_RESULT=1012, ID_NEXT_RESULT=
 constexpr UINT ID_FIND_ALL=1014, ID_RESULTS=1015, ID_STATUS=1016, ID_SOURCE=1017;
 constexpr UINT ID_CLOSE_RESULTS=1018, ID_GO_RESULT=1019, ID_ABOUT=1020, ID_QUIT=1021;
 constexpr UINT ID_TOOLS=1100, ID_BOOKMARK_ADD=1110, ID_BOOKMARK_REMOVE=1111, ID_BOOKMARK_TOGGLE=1112;
-constexpr UINT ID_RECENT_MENU=1120, ID_BOOKMARK_BASE=1200, ID_RECENT_BASE=1300;
+constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_BOOKMARK_BASE=1200, ID_RECENT_BASE=1300;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
@@ -83,6 +84,15 @@ bool storedKey(std::wstring_view s) {
     return !s.empty()&&s.size()<=100&&std::all_of(s.begin(),s.end(),[](wchar_t c){
         return (c>=L'a'&&c<=L'z')||(c>=L'0'&&c<=L'9');
     });
+}
+bool recentResetId(std::wstring_view value) {
+    if(value.size()!=38||value.front()!=L'{'||value.back()!=L'}') return false;
+    for(size_t i=1;i+1<value.size();++i) {
+        const wchar_t c=value[i];
+        if(i==9||i==14||i==19||i==24) { if(c!=L'-') return false; }
+        else if(!((c>=L'0'&&c<=L'9')||(c>=L'a'&&c<=L'f')||(c>=L'A'&&c<=L'F'))) return false;
+    }
+    return true;
 }
 bool storedNumber(std::wstring_view s,int& out) {
     if(s.empty()||s.size()>3) return false;
@@ -270,6 +280,7 @@ private:
     std::vector<Mark> marks;
     std::vector<Mark> recent;
     std::vector<Mark> recentPending;
+    std::wstring recentReset;
     std::vector<Position> history;
     Position at;
     size_t currentMatch=0;
@@ -713,7 +724,10 @@ private:
             [&](size_t id){return data.verses[id].number==verse;});
         if(!bookFound||!chapterFound||!verseFound) verse=0;
         at={-1,-1,0}; showNew=books[b].newer;
-        resultView(false); rebuildBooks(); jump(b,c,verse,0,false);
+        resultView(false); rebuildBooks();
+        // Reopening a cleared edition is not a new reading. Explicit navigation will add a visit.
+        const bool trackStartup=!(restore&&recent.empty()&&!recentReset.empty());
+        jump(b,c,verse,0,false,false,trackStartup);
         if(bookFound&&chapterFound) scrollToVerse(topVerse);
         readBookmarks();
         if(active->demo) setStatus(L"Mode demo · bukan teks Alkitab.");
@@ -751,7 +765,7 @@ private:
             SendMessageW(chaptersBox,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(n.c_str()));
         }
     }
-    void jump(int b,int c,int verse=0,int last=0,bool remember=true,bool fromMatches=false) {
+    void jump(int b,int c,int verse=0,int last=0,bool remember=true,bool fromMatches=false,bool trackRecent=true) {
         if(b<0||b>=static_cast<int>(books.size())||c<0||c>=static_cast<int>(books[b].chapters.size())) return;
         const bool changed=b!=at.book||c!=at.chapter;
         if(changed&&!fromMatches&&!matches.empty()&&
@@ -772,7 +786,7 @@ private:
         at={b,c,verse}; selectedUntil=last;
         resultView(false);
         render();
-        recordRecent();
+        if(trackRecent) recordRecent();
         setStatus(headingText()+L" · "+std::to_wstring(books[b].chapters[c].indexes.size())+L" ayat");
     }
     void moveChapter(int delta) {
@@ -1156,8 +1170,9 @@ private:
         }
         return false;
     }
-    bool readStoredPositions(const std::wstring& section,size_t capacity,std::vector<Mark>& positions) const {
+    bool readStoredPositions(const std::wstring& section,size_t capacity,std::vector<Mark>& positions,std::wstring* reset=nullptr) const {
         positions.clear();
+        if(reset) reset->clear();
         if(settings.empty()||section.empty()||!active) return false;
         bool writable=true;
         std::array<wchar_t,8192> raw{};
@@ -1167,8 +1182,16 @@ private:
         for(size_t start=0;start<length&&raw[start]!=L'\0';) {
             size_t end=start;
             while(end<raw.size()&&raw[end]!=L'\0') ++end;
-            if(end>=raw.size()||++rows>capacity) { writable=false; break; }
+            if(end>=raw.size()) { writable=false; break; }
             const std::wstring_view row(raw.data()+start,end-start);
+            start=end+1;
+            if(reset&&row.substr(0,6)==L"reset=") {
+                const auto token=row.substr(6);
+                if(!reset->empty()||!recentResetId(token)) writable=false;
+                else *reset=token;
+                continue;
+            }
+            if(++rows>capacity) { writable=false; break; }
             const auto eq=row.find(L'=');
             Position p;
             int seq=0;
@@ -1179,12 +1202,11 @@ private:
             } else {
                 positions.push_back(Mark{p,bookmarkLabel(p)});
             }
-            start=end+1;
         }
         return writable;
     }
-    bool writeStoredPositions(const std::wstring& section,size_t capacity,const std::vector<Mark>& positions) {
-        if(settings.empty()||section.empty()||positions.size()>capacity) return false;
+    bool writeStoredPositions(const std::wstring& section,size_t capacity,const std::vector<Mark>& positions,std::wstring_view reset={}) {
+        if(settings.empty()||section.empty()||positions.size()>capacity||(!reset.empty()&&!recentResetId(reset))) return false;
         std::error_code ec;
         fs::create_directories(settings.parent_path(),ec);
         if(ec) return false;
@@ -1195,6 +1217,9 @@ private:
             CloseHandle(writable);
         } else if(ec) return false;
         std::wstring records;
+        if(!reset.empty()) {
+            records=L"reset="; records.append(reset); records.push_back(L'\0');
+        }
         for(size_t i=0;i<positions.size();++i) {
             const Position& p=positions[i].at;
             if(bookmarkLabel(p).empty()) return false;
@@ -1229,9 +1254,27 @@ private:
     }
     void readRecent() {
         recentPending.clear();
-        recentWritable=readStoredPositions(recentSection(),MAX_RECENT,recent);
+        recentWritable=readStoredPositions(recentSection(),MAX_RECENT,recent,&recentReset);
+    }
+    void observeRecentReset() {
+        if(settings.empty()||!active) return;
+        const std::wstring section=recentSection();
+        wchar_t marker[40]{};
+        GetPrivateProfileStringW(section.c_str(),L"reset",L"",marker,40,settings.c_str());
+        const std::wstring_view observed(marker);
+        if(!recentResetId(observed)||observed==recentReset) return;
+        std::vector<Mark> replacement;
+        std::wstring actual;
+        if(readStoredPositions(section,MAX_RECENT,replacement,&actual)&&actual==observed) {
+            // Pending entries came from before an explicit clear in another window.
+            recentPending.clear();
+            recent=std::move(replacement);
+            recentReset=std::move(actual);
+            recentWritable=true;
+        }
     }
     void recordRecent() {
+        observeRecentReset();
         const std::wstring title=bookmarkLabel(at);
         if(title.empty()) return;
         const Mark record{at,title};
@@ -1243,15 +1286,25 @@ private:
         if(!lock.held) return false;
         const std::wstring section=recentSection();
         std::vector<Mark> merged;
-        recentWritable=readStoredPositions(section,MAX_RECENT,merged);
+        std::wstring reset;
+        recentWritable=readStoredPositions(section,MAX_RECENT,merged,&reset);
         if(!recentWritable) return false;
+        if(reset!=recentReset&&!reset.empty()) {
+            recentPending.clear();
+            recent=std::move(merged);
+            recentReset=std::move(reset);
+            return true;
+        }
         for(auto it=recentPending.crbegin();it!=recentPending.crend();++it) putRecent(merged,*it);
-        if(!writeStoredPositions(section,MAX_RECENT,merged)) return false;
+        if(!writeStoredPositions(section,MAX_RECENT,merged,recentReset)) return false;
         recent=std::move(merged);
         recentPending.clear();
         return true;
     }
     void openRecent(size_t index) {
+        const std::wstring previouslyShown=recentReset;
+        observeRecentReset();
+        if(previouslyShown!=recentReset) { setStatus(L"Riwayat baru saja dibersihkan. Buka daftar lagi."); return; }
         if(!active||index>=recent.size()) { setStatus(L"Bacaan terbaru itu tidak tersedia di edisi aktif."); return; }
         const Mark item=recent[index];
         jump(item.at.book,item.at.chapter,item.at.verse);
@@ -1261,9 +1314,11 @@ private:
     void recentMenu() {
         if(!active) { setStatus(L"Belum ada edisi aktif untuk riwayat."); return; }
         const HWND origin=GetFocus();
+        observeRecentReset();
         std::vector<Mark> merged;
-        const bool readable=readStoredPositions(recentSection(),MAX_RECENT,merged);
-        if(readable&&recentWritable) {
+        std::wstring reset;
+        const bool readable=readStoredPositions(recentSection(),MAX_RECENT,merged,&reset);
+        if(readable&&recentWritable&&reset==recentReset) {
             for(auto it=recentPending.crbegin();it!=recentPending.crend();++it) putRecent(merged,*it);
             recent=std::move(merged);
         }
@@ -1274,15 +1329,47 @@ private:
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
         if(recent.empty()) AppendMenuW(menu,MF_GRAYED|MF_STRING,0,L"Belum ada bacaan terbaru");
         else for(size_t i=0;i<recent.size();++i) AppendMenuW(menu,MF_STRING,ID_RECENT_BASE+i,recent[i].title.c_str());
+        AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
+        const bool canClear=!settings.empty()&&(!recent.empty()||!merged.empty()||!readable);
+        AppendMenuW(menu,MF_STRING|(canClear?0:MF_GRAYED),ID_RECENT_CLEAR,L"Hapus riwayat edisi ini…");
         RECT r{}; GetWindowRect(buttons[4],&r);
         const UINT choice=static_cast<UINT>(TrackPopupMenu(menu,TPM_RETURNCMD|TPM_LEFTALIGN|TPM_TOPALIGN,
             r.left,r.bottom,0,window,nullptr));
         DestroyMenu(menu);
         if(choice>=ID_RECENT_BASE&&choice<ID_RECENT_BASE+MAX_RECENT) openRecent(choice-ID_RECENT_BASE);
+        else if(choice==ID_RECENT_CLEAR) { clearRecent(); focusIfUseful(origin); }
         else {
             focusIfUseful(origin);
             if(!recentWritable||!readable) setStatus(L"Riwayat tidak bisa dibaca dari penyimpanan. Daftar ini hanya untuk sesi sekarang.");
         }
+    }
+    void clearRecent() {
+        if(!active||settings.empty()) { setStatus(L"Tidak ada riwayat edisi aktif yang bisa dihapus."); return; }
+        observeRecentReset();
+        const Edition* clearing=active;
+        const std::wstring section=recentSection();
+        std::wstring storedReset;
+        std::vector<Mark> stored;
+        const bool readable=readStoredPositions(section,MAX_RECENT,stored,&storedReset);
+        if(readable&&stored.empty()&&recent.empty()&&recentPending.empty()) {
+            setStatus(std::wstring(L"Riwayat ")+clearing->label+L" sudah kosong."); return;
+        }
+        const std::wstring message=std::wstring(L"Hapus daftar bacaan terbaru untuk ")+clearing->display+
+            L"?\r\n\r\nPosisi baca, penanda, dan riwayat edisi lain tidak diubah.";
+        if(MessageBoxW(window,message.c_str(),L"Hapus riwayat bacaan",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) {
+            setStatus(L"Penghapusan riwayat dibatalkan."); return;
+        }
+        if(active!=clearing) { setStatus(L"Edisi sudah berubah. Riwayat tidak dihapus."); return; }
+        BookmarkLock lock;
+        GUID generation{};
+        wchar_t token[40]{};
+        if(!lock.held||FAILED(CoCreateGuid(&generation))||StringFromGUID2(generation,token,40)==0||
+           !writeStoredPositions(section,MAX_RECENT,{},token)) {
+            setStatus(std::wstring(L"Riwayat ")+clearing->label+L" tidak bisa dihapus. Data lama tetap ada.");
+            return;
+        }
+        recent.clear(); recentPending.clear(); recentReset=token; recentWritable=true;
+        setStatus(std::wstring(L"Riwayat ")+clearing->label+L" dihapus. Posisi baca dan penanda tidak diubah.");
     }
     void changeBookmark(UINT operation) {
         const Position p=bookmarkPosition();
@@ -1424,6 +1511,7 @@ private:
             case ID_BOOKMARK_ADD: case ID_BOOKMARK_REMOVE: case ID_BOOKMARK_TOGGLE:
                 changeBookmark(static_cast<UINT>(id)); break;
             case ID_RECENT_MENU: recentMenu(); break;
+            case ID_RECENT_CLEAR: clearRecent(); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;
         }

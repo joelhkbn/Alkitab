@@ -35,3 +35,6 @@ Kata pencarian tidak disimpan. Tombol Riwayat di toolbar tetap untuk kembali
 ke lokasi sebelumnya dalam sesi yang sedang berjalan.
 Ctrl+Shift+D membuka daftar penanda untuk edisi aktif tanpa menambah atau
 menghapus penanda.
+
+Untuk menghapus daftar bacaan terbaru, tekan Ctrl+H dan pilih Hapus riwayat
+edisi ini. Konfirmasi menyebut edisi; posisi baca dan penanda tetap utuh.

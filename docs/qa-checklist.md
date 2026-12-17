@@ -25,3 +25,7 @@ Catat versi/SHA, hash ZIP, edisi yang diuji, versi Windows, skala layar, tanggal
 `ID | commit/build | lingkungan | langkah | hasil aktual vs. harapan | bukti | perbaikan + hasil uji ulang`
 
 Jalankan uji korpus, parser, dan UI secara terpisah. Lulusnya tes parser dengan demo tidak pernah menggantikan validasi edisi atau smoke test ZIP. Tes yang melibatkan skala layar, clipboard, jaringan, atau profil lakukan di akun/lingkungan uji, bukan dengan mengubah pengaturan Windows pengguna.
+
+Tes dialog hapus riwayat: `tests/history-clear-smoke.ps1` membutuhkan izin
+membuat desktop Windows privat. Jangan jalankan dengan profil Windows asli;
+skrip menyiapkan profil uji sendiri.
