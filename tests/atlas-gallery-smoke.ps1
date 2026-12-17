@@ -1,7 +1,8 @@
 param(
  [string]$Binary=(Join-Path $PSScriptRoot '..\build\Alkitab-Klasik.exe'),
  [string]$CaptureDirectory,
- [switch]$RequireActs
+ [switch]$RequireActs,
+ [switch]$RequireExodus
 )
 $ErrorActionPreference='Stop'
 # Reuse the existing Win32 private desktop, isolated LOCALAPPDATA and timed HWND operations.
@@ -280,6 +281,48 @@ try {
    if($next -match '(?<!\d)10\s*:\s*9(?!\d)'){$next}
   } 'opens exact alternate Acts gallery verse in reader'
   Check ($status -match '(?<!\d)10\s*:\s*9(?!\d)' -and $desktop.Windows($app.Id) -notcontains $panel) 'Buka ayat uses Petrus at rooftop Acts 10:9, not Yope base Acts 9:36'
+ }
+ if($RequireExodus){
+  $desktop.Post($reader,0x0111,1157,[IntPtr]::Zero)
+  $panel=Wait-For {$desktop.Windows($app.Id) | Where-Object {$desktop.Text($_) -ceq 'Peta Alkitab'} | Select-Object -First 1} 'reopen Peta Alkitab for Exodus'
+  $combo=Control $panel 2310
+  $places=Control $panel 2311
+  $detail=Control $panel 2312
+  Pick-Era 1
+  Check ($desktop.Text($combo) -match 'Keluaran.*Padang Gurun') 'Exodus timeline is selected'
+  $placesCount=$desktop.Send($places,0x018b,0,[IntPtr]::Zero)
+  $placeNames=@(for($point=0;$point -lt $placesCount;$point++){$desktop.ListItem($places,$point)})
+  Check ($placesCount -eq 9 -and !($placeNames -match 'penyeberangan|laut teberau|laut merah')) 'no new pin guesses the location of the sea crossing'
+  $popup=Open-Context 0
+  Gallery-Entry $popup 0 1 3 '^Raamses \(Delta Timur\)\s+\u00b7\s+Keluaran 12:37$' ''
+  Gallery-Click $popup 2328 'Gambar 2 dari 3'
+  Gallery-Entry $popup 0 2 3 '^Paskah pertama di Mesir\s+\u00b7\s+Keluaran 12:21[\u2013-]28$' '^Latar:[^\r\n]*Mesir'
+  if($CaptureDirectory){Context-Capture $panel $popup (Join-Path $CaptureDirectory 'keluaran-paskah-pertama.png')}
+  Gallery-Click $popup 2328 'Gambar 3 dari 3'
+  Gallery-Entry $popup 0 3 3 '^Israel menyeberangi laut\s+\u00b7\s+Keluaran 14:19[\u2013-]31$' '^Latar: Kawasan penyeberangan tidak diketahui\.'
+  Check (!$desktop.Enabled((Control $popup 2328))) 'last Raamses scene cannot advance past its three frames'
+  if($CaptureDirectory){Context-Capture $panel $popup (Join-Path $CaptureDirectory 'keluaran-penyeberangan-laut.png')}
+  Gallery-Click $popup 2327 'Gambar 2 dari 3'
+  Check ($desktop.Text((Control $popup 2323)) -match '^Paskah pertama di Mesir' -and $desktop.Send($places,0x0188,0,[IntPtr]::Zero) -eq 0) 'previous image returns to Paskah, not a map movement'
+  $desktop.Post((Control $popup 2326),0x00f5,0,[IntPtr]::Zero)
+  [void](Wait-For {if($desktop.Text((Control $popup 2323)) -match '^Sukot'){ $true }} 'next place is Sukot')
+  Check (!$desktop.Visible((Control $popup 2327)) -and !$desktop.Visible((Control $popup 2328)) -and !$desktop.Visible((Control $popup 2329)) -and $desktop.Send($places,0x0188,0,[IntPtr]::Zero) -eq 1) 'Sukot remains single-image after switching places'
+  $desktop.Post((Control $popup 2326),0x00f5,0,[IntPtr]::Zero)
+  [void](Wait-For {if($desktop.Text((Control $popup 2323)) -match '^Sinai' -and (Gallery-Text $popup) -ceq 'Gambar 1 dari 2'){ $true }} 'Sinai starts at first of two drawings')
+  Gallery-Entry $popup 2 1 2 '^Sinai \(lokasi tradisional\)\s+\u00b7\s+Keluaran 19:2$' ''
+  Gallery-Click $popup 2328 'Gambar 2 dari 2'
+  Gallery-Entry $popup 2 2 2 '^Sepuluh Firman di Sinai\s+\u00b7\s+Keluaran 20:1[\u2013-]17$' '(?i)lokasi tradisional'
+  if($CaptureDirectory){Context-Capture $panel $popup (Join-Path $CaptureDirectory 'keluaran-sepuluh-firman-sinai.png')}
+  Close-Context $popup
+  $popup=Open-Context 0
+  Gallery-Click $popup 2328 'Gambar 2 dari 3'
+  Gallery-Click $popup 2328 'Gambar 3 dari 3'
+  $desktop.Post((Control $popup 1),0x00f5,0,[IntPtr]::Zero)
+  $status=Wait-For {
+   $next=$desktop.Text((Control $reader 1016))
+   if($next -match '(?<!\d)14\s*:\s*21(?!\d)'){$next}
+  } 'opens exact sea crossing event verse in reader'
+  Check ($status -match '(?<!\d)14\s*:\s*21(?!\d)' -and $desktop.Windows($app.Id) -notcontains $panel) 'Buka ayat opens crossing anchor Exodus 14:21, not caption start 14:19 or Raamses base 12:37'
  }
 } finally {
  if($app){

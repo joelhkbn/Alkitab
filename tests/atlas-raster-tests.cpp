@@ -97,6 +97,11 @@ int main() {
         assert(galleryOrder(8,2)[0]==-1);
         assert(galleryOrder(9,4)[0]==8&&galleryOrder(9,4)[1]==9);
         assert(galleryOrder(9,6)[0]==7&&galleryOrder(9,1)[0]==-1);
+        assert(galleryOrder(1,0)[0]==13&&galleryOrder(1,0)[1]==14);
+        assert(galleryOrder(1,2)[0]==15&&galleryOrder(1,1)[0]==-1);
+        const auto* crossing=galleryScene("keluaran-penyeberangan-laut");
+        assert(crossing&&std::wstring_view(crossing->ref)==L"Keluaran 14:21");
+        assert(std::wstring_view(crossing->setting)==L"Kawasan penyeberangan tidak diketahui");
         const auto* tabita=galleryScene("rasul-tabita-yope");
         assert(tabita&&std::wstring_view(tabita->ref)==L"Kisah Para Rasul 9:40");
         jpeg(files.star,650,325);

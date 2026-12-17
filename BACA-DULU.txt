@@ -8,7 +8,8 @@ untuk membaca, atau Esc untuk kembali. Gambar bukan rekonstruksi
 arkeologis. Ke-103 adegan menggunakan gambar GPT Image dari folder data.
 Jika aset utama hilang atau rusak, ilustrasi vektor tetap tampil.
 Di tempat yang punya galeri, tombol Gambar membuka adegan lain.
-Coba Betlehem, Nazaret, Yerusalem, atau salah satu kota Kisah Para Rasul.
+Coba Raamses atau Sinai, Betlehem atau Nazaret, atau salah satu kota
+Kisah Para Rasul. Lokasi penyeberangan laut tidak diketahui.
 Buka ayat mengikuti gambar yang tampil; Tempat mengubah titik peta.
 Perbesar dengan + lalu geser peta dengan mouse.
 Tanda ? menunjukkan perkiraan atau wilayah umum. Garis penghubung

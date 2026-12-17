@@ -19,13 +19,18 @@ inline constexpr GalleryScene galleryScenes[]={
     {"rasul-penglihatan-yope",L"Penglihatan Petrus di atap rumah",L"Yope",L"Kisah Para Rasul 10:9",L"Kisah Para Rasul 10:9\u201316",L"Petrus naik ke atap rumah untuk berdoa. Dalam penglihatannya ia melihat sesuatu seperti kain lebar yang diturunkan, berisi bermacam-macam binatang. Gambar menunjukkan penglihatan, bukan benda sungguhan di atas kota."},
     {"rasul-kornelius-kaisarea",L"Kornelius menyambut Petrus",L"Kaisarea Maritima",L"Kisah Para Rasul 10:25",L"Kisah Para Rasul 10:25\u201326",L"Kornelius menyambut Petrus dan tersungkur di kakinya. Petrus menyuruhnya berdiri karena ia juga manusia."},
     {"rasul-eneas-lida",L"Eneas bangun dari tempat tidurnya",L"Lida",L"Kisah Para Rasul 9:34",L"Kisah Para Rasul 9:34",L"Petrus menemui Eneas, yang sudah lama terbaring. Petrus berkata bahwa Yesus Kristus menyembuhkannya, lalu Eneas bangun."},
-    {"rasul-antiokhia",L"Jemaat menyiapkan bantuan",L"Antiokhia Siria",L"Kisah Para Rasul 11:29",L"Kisah Para Rasul 11:29\u201330",L"Murid-murid memutuskan mengirim bantuan kepada saudara-saudara di Yudea sesuai kemampuan masing-masing. Bantuan itu dibawa Barnabas dan Saulus."}
+    {"rasul-antiokhia",L"Jemaat menyiapkan bantuan",L"Antiokhia Siria",L"Kisah Para Rasul 11:29",L"Kisah Para Rasul 11:29\u201330",L"Murid-murid memutuskan mengirim bantuan kepada saudara-saudara di Yudea sesuai kemampuan masing-masing. Bantuan itu dibawa Barnabas dan Saulus."},
+    {"keluaran-paskah-pertama",L"Paskah pertama di Mesir",L"Mesir, sebelum keluarnya Israel",L"Keluaran 12:21",L"Keluaran 12:21\u201328",L"Musa menyampaikan petunjuk Paskah kepada para tua-tua. Orang Israel menaatinya sebelum berangkat. Raamses adalah titik keberangkatan pada peta, bukan lokasi rumah dalam gambar."},
+    {"keluaran-penyeberangan-laut",L"Israel menyeberangi laut",L"Kawasan penyeberangan tidak diketahui",L"Keluaran 14:21",L"Keluaran 14:19\u201331",L"Musa mengulurkan tangannya ke atas laut dan orang Israel berjalan di tanah kering. Ini kisah lanjutan setelah berangkat dari Mesir. Titik Raamses bukan tempat penyeberangan."},
+    {"keluaran-sepuluh-firman",L"Sepuluh Firman di Sinai",L"Gunung Sinai (lokasi tradisional)",L"Keluaran 20:1",L"Keluaran 20:1\u201317",L"Allah menyampaikan Sepuluh Firman kepada Israel di Sinai. Gambar menampilkan umat di kaki gunung. Titik peta mengikuti lokasi Sinai menurut tradisi, bukan kepastian."}
 };
 inline constexpr const GalleryScene* galleryScene(std::string_view id) {
     for(const auto& scene:galleryScenes) if(scene.id==id) return &scene;
     return nullptr;
 }
 inline constexpr std::array<int,5> galleryOrder(int era,int site) {
+    if(era==1 && site==0) return {13,14,-1,-1,-1};
+    if(era==1 && site==2) return {15,-1,-1,-1,-1};
     if(era==8 && site==0) return {0,4,1,2,3};
     if(era==8 && site==1) return {3,-1,-1,-1,-1};
     if(era==8 && site==8) return {2,-1,-1,-1,-1};

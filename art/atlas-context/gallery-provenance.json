@@ -181,6 +181,48 @@
         622
       ],
       "outputSHA256": "0E5111B5C213B6CD4BBE1679E28F96E25BABDFC7449C1FE5D4F82F1711760023"
+    },
+    {
+      "id": "keluaran-paskah-pertama",
+      "scene": "Paskah pertama di Mesir",
+      "reference": "Keluaran 12:21",
+      "source": "GPT Image built-in, Exodus gallery sheet, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Exodus-Gallery.png",
+      "sourceCrop": [
+        7,
+        3,
+        872,
+        436
+      ],
+      "outputSHA256": "B724A2E300BD08E696ADFEC1A469E6158770F6EF07A253D1DFFAD36B393829B3"
+    },
+    {
+      "id": "keluaran-penyeberangan-laut",
+      "scene": "Israel menyeberangi laut",
+      "reference": "Keluaran 14:21",
+      "source": "GPT Image built-in, Exodus gallery sheet, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Exodus-Gallery.png",
+      "sourceCrop": [
+        894,
+        3,
+        872,
+        436
+      ],
+      "outputSHA256": "E108BDC143CA462D23006C2544E681FD9D48D6297BDE82370F4BA285870BDB99"
+    },
+    {
+      "id": "keluaran-sepuluh-firman",
+      "scene": "Sepuluh Firman di Sinai",
+      "reference": "Keluaran 20:1",
+      "source": "GPT Image built-in, Exodus gallery sheet, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Exodus-Gallery.png",
+      "sourceCrop": [
+        4,
+        445,
+        878,
+        439
+      ],
+      "outputSHA256": "CCFA38737157E593C1E625D08B7C36BBE3295C78DC8C7169121DF9C1905334C6"
     }
   ],
   "schema": 1

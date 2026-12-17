@@ -17,11 +17,10 @@ try {
   Run 'Atlas story popups' {& $shell -NoProfile -File .\tests\atlas-context-smoke.ps1}
   $galleryManifest=Join-Path $root 'build\data\atlas-context\gallery.tsv'
   if(Test-Path -LiteralPath $galleryManifest -PathType Leaf){
-   if(Select-String -LiteralPath $galleryManifest -Pattern '^rasul-' -Quiet){
-    Run 'Atlas image galleries' {& $shell -NoProfile -File .\tests\atlas-gallery-smoke.ps1 -RequireActs}
-   }else{
-    Run 'Atlas image gallery' {& $shell -NoProfile -File .\tests\atlas-gallery-smoke.ps1}
-   }
+   $galleryArgs=@()
+   if(Select-String -LiteralPath $galleryManifest -Pattern '^rasul-' -Quiet){$galleryArgs+='-RequireActs'}
+   if(Select-String -LiteralPath $galleryManifest -Pattern '^keluaran-' -Quiet){$galleryArgs+='-RequireExodus'}
+   Run 'Atlas image galleries' {& $shell -NoProfile -File .\tests\atlas-gallery-smoke.ps1 @galleryArgs}
   }
   Run 'Pinned corpora' {& .\tests\test-editions.bat}
   Run 'Study tools data' {& .\tests\test-study-data.bat}
