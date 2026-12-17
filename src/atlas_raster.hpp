@@ -5,11 +5,13 @@
 #include <array>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
 #include <vector>
 #include "atlas_model.hpp"
+#include "atlas_gallery.hpp"
 
 namespace atlasart {
 namespace gd=Gdiplus;
@@ -72,6 +74,40 @@ inline bool matchesDigest(const std::string& input,const Digest& expected) {
 class RasterStore {
     struct Entry {bool ready=false;Digest sha{};};
     path::path folder;
+    std::map<std::string,Digest,std::less<>> gallery;
+    std::string checkedJpeg(const path::path& file,const Digest& sha) const {
+        auto input=bytes(folder/file,512*1024);
+        if(input.size()<4||input.compare(0,3,"\xff\xd8\xff")!=0||!matchesDigest(input,sha)) return {};
+        return input;
+    }
+    void readGallery() {
+        auto data=bytes(folder/L"gallery.tsv",65536);
+        if(data.compare(0,3,"\xEF\xBB\xBF")==0) data.erase(0,3);
+        std::istringstream rows(std::move(data));
+        std::string line;
+        if(!std::getline(rows,line)) return;
+        if(!line.empty()&&line.back()=='\r') line.pop_back();
+        if(line!="alkitab-atlas-gallery-v1") return;
+        decltype(gallery) candidate;
+        std::set<Digest> distinct;
+        while(std::getline(rows,line)) {
+            if(!line.empty()&&line.back()=='\r') line.pop_back();
+            if(line.empty()) continue;
+            const auto a=line.find('\t');
+            if(a==std::string::npos) return;
+            const auto b=line.find('\t',a+1);
+            if(b==std::string::npos) return;
+            const auto c=line.find('\t',b+1);
+            if(c==std::string::npos) return;
+            const auto id=line.substr(0,a);
+            const auto* scene=galleryScene(id);
+            Digest digest{};
+            if(!scene||line.substr(a+1,b-a-1)!=utf8(scene->title)||
+               line.substr(b+1,c-b-1)!=utf8(scene->ref)||!parseDigest(line.substr(c+1),digest)||
+               !distinct.insert(digest).second||!candidate.emplace(id,digest).second) return;
+        }
+        gallery=std::move(candidate);
+    }
     std::array<std::vector<Entry>,atlas::eraCount> index;
 public:
     // No file names or external paths come from the index. A row binds a
@@ -79,6 +115,7 @@ public:
     explicit RasterStore(const path::path& data) {
         if(data.empty()) return;
         folder=data/L"atlas-context";
+        readGallery();
         std::string dataBytes=bytes(folder/L"manifest.tsv",65536);
         if(dataBytes.empty()) return;
         if(dataBytes.compare(0,3,"\xEF\xBB\xBF")==0) dataBytes.erase(0,3);
@@ -112,9 +149,12 @@ public:
         if(era<0||era>=atlas::eraCount||site<0||site>=static_cast<int>(index[era].size())) return {};
         const auto& asset=index[era][site];
         if(!asset.ready) return {};
-        auto input=bytes(folder/(sceneId(era,site)+".jpg"),512*1024);
-        if(input.size()<4||input.compare(0,3,"\xff\xd8\xff")!=0||!matchesDigest(input,asset.sha)) return {};
-        return input;
+        return checkedJpeg(sceneId(era,site)+".jpg",asset.sha);
+    }
+    bool hasGallery(const GalleryScene& scene) const {return gallery.find(scene.id)!=gallery.end();}
+    std::string jpeg(const GalleryScene& scene) const {
+        const auto it=gallery.find(scene.id);
+        return it==gallery.end()?std::string{}:checkedJpeg(std::string(scene.id)+".jpg",it->second);
     }
 };
 class RasterScene {
@@ -129,9 +169,11 @@ public:
     RasterScene(const RasterScene&)=delete;
     RasterScene& operator=(const RasterScene&)=delete;
     ~RasterScene() {clear();}
-    bool load(const RasterStore& store,int era,int site) {
+    bool load(const RasterStore& store,int era,int site) {return loadBytes(store.jpeg(era,site));}
+    bool load(const RasterStore& store,const GalleryScene& scene) {return loadBytes(store.jpeg(scene));}
+private:
+    bool loadBytes(const std::string& input) {
         clear();
-        const auto input=store.jpeg(era,site);
         if(input.empty()||CreateStreamOnHGlobal(nullptr,TRUE,&stream)!=S_OK) return false;
         ULONG written=0;
         LARGE_INTEGER zero{};
@@ -148,6 +190,7 @@ public:
         }
         return true;
     }
+public:
     bool paint(HDC dc,int w,int h) const {
         if(!image||w<1||h<1) return false;
         gd::Graphics g(dc);

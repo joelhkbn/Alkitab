@@ -17,6 +17,16 @@ class AtlasDialog final : public ReadingDialog {
     const atlas::Place& pin() const {return current().sites[drawing.selected];}
     int minimumWidth() const override {return 695;}
     int minimumHeight() const override {return 476;}
+    const bible::Verse* findVerse(const wchar_t* ref) const {
+        bible::detail::Ref target;
+        if(data.sample||!bible::detail::parse_ref(ref,target)) return nullptr;
+        return bible::compare_verse(data,target.book,target.chapter,target.first);
+    }
+    bool hasGallery() const {
+        for(auto i:atlasart::galleryOrder(drawing.eraIndex,drawing.selected))
+            if(i>=0&&raster.hasGallery(atlasart::galleryScenes[i])) return true;
+        return false;
+    }
     void select(int n,bool follow=true) {
         if(n<0||n>=static_cast<int>(current().sites.size())) return;
         drawing.selected=n;
@@ -26,10 +36,7 @@ class AtlasDialog final : public ReadingDialog {
         std::wstring text=std::wstring(p.name)+L"   \u00b7   "+p.ref+L"\n";
         if(p.uncertain) text+=L"Lokasi perkiraan atau wilayah umum.\n";
         text+=p.note;
-        bible::detail::Ref target;
-        const bible::Verse* v=nullptr;
-        if(!data.sample&&bible::detail::parse_ref(p.ref,target))
-            v=bible::compare_verse(data,target.book,target.chapter,target.first);
+        const auto* v=findVerse(p.ref);
         opening=v?static_cast<size_t>(v-data.verses.data()):data.verses.size();
         if(v) text+=L"\n\n"+edition+L"   /   "+bible::reference(*v)+L"\n"+v->text;
         else text+=L"\n\nAyat ini tidak tersedia di edisi aktif. Pilih edisi lengkap untuk membacanya.";
@@ -38,13 +45,17 @@ class AtlasDialog final : public ReadingDialog {
         EnableWindow(open,v!=nullptr);InvalidateRect(map,nullptr,FALSE);
     }
     // An owned popup keeps every location on the map and the list fully usable.
-    // Switching stories updates the underlying selection as well as the artwork.
+    // Image navigation changes the story card, not the selected map marker.
     class SceneDialog final : public ReadingDialog {
-        enum : UINT { PICTURE=2322,CAPTION,NOTE,BACK,FORWARD };
+        enum : UINT { PICTURE=2322,CAPTION,NOTE,BACK,FORWARD,ARTBACK,ARTNEXT,ARTCOUNT };
         AtlasDialog& host;
         atlasart::RasterScene raster;
+        std::vector<const atlasart::GalleryScene*> related;
+        int frame=0;
+        size_t verseIndex=0;
+        bool galleryImage=false;
         HWND image=nullptr,caption=nullptr,note=nullptr,back=nullptr,forward=nullptr,
-             read=nullptr,closeBtn=nullptr;
+             read=nullptr,closeBtn=nullptr,artBack=nullptr,artNext=nullptr,artCount=nullptr;
         // Prefer the side opposite the selected pin. Keep the popup still when
         // changing stories so keyboard and mouse browsing never chase a button.
         LONG initialLeft(const RECT& anchor,int width) const override {
@@ -57,7 +68,7 @@ class AtlasDialog final : public ReadingDialog {
             return pt.x<(anchor.left+anchor.right)/2?last:first;
         }
         int minimumWidth() const override {return 366;}
-        int minimumHeight() const override {return 312;}
+        int minimumHeight() const override {return 334;}
         void paint(HDC dc) {
             RECT r{};GetClientRect(image,&r);
             if(!dc||r.right<=0||r.bottom<=0) return;
@@ -69,8 +80,14 @@ class AtlasDialog final : public ReadingDialog {
             HDC buffer=CreateCompatibleDC(dc);
             HBITMAP pixels=buffer?CreateCompatibleBitmap(dc,r.right,r.bottom):nullptr;
             const auto old=pixels?SelectObject(buffer,pixels):nullptr;
-            if(!raster.paint(pixels?buffer:dc,r.right,r.bottom))
-                atlasart::draw(pixels?buffer:dc,r.right,r.bottom,host.drawing.eraIndex,host.drawing.selected);
+            const auto dest=pixels?buffer:dc;
+            if(!raster.paint(dest,r.right,r.bottom)) {
+                if(galleryImage) {
+                    FillRect(dest,&r,GetSysColorBrush(COLOR_WINDOW));
+                    SetBkMode(dest,TRANSPARENT);
+                    DrawTextW(dest,L"Gambar adegan ini tidak tersedia.",-1,&r,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
+                } else atlasart::draw(dest,r.right,r.bottom,host.drawing.eraIndex,host.drawing.selected);
+            }
             if(pixels) {
                 BitBlt(dc,0,0,r.right,r.bottom,buffer,0,0,SRCCOPY);
                 SelectObject(buffer,old); DeleteObject(pixels);
@@ -89,18 +106,41 @@ class AtlasDialog final : public ReadingDialog {
             }
             return DefSubclassProc(h,msg,w,l);
         }
-        void refresh() {
+        void refresh(bool newPlace=false) {
+            if(newPlace) {
+                frame=0;related.clear();
+                for(auto i:atlasart::galleryOrder(host.drawing.eraIndex,host.drawing.selected)) {
+                    if(i>=0&&host.raster.hasGallery(atlasart::galleryScenes[i]))
+                        related.push_back(&atlasart::galleryScenes[i]);
+                }
+            }
             const auto& p=host.pin();
-            std::wstring label=std::wstring(p.name)+L"  \u00b7  "+p.ref;
+            const auto* scene=frame>0?related[static_cast<size_t>(frame-1)]:nullptr;
+            galleryImage=scene!=nullptr;
+            std::wstring label=std::wstring(scene?scene->title:p.name)+L"  \u00b7  "+(scene?scene->displayRef:p.ref);
             SetWindowTextW(caption,label.c_str());
-            const bool imageReady=host.engine.token&&raster.load(host.raster,host.drawing.eraIndex,host.drawing.selected);
-            SetWindowTextW(image,((imageReady?L"Ilustrasi GPT Image: ":L"Ilustrasi vektor: ")+label).c_str());
-            SetWindowTextW(note,p.note);
+            const bool imageReady=host.engine.token&&(scene?raster.load(host.raster,*scene):
+                         raster.load(host.raster,host.drawing.eraIndex,host.drawing.selected));
+            const auto* tag=imageReady?L"Ilustrasi GPT Image: ":scene?L"Gambar tidak tersedia: ":L"Ilustrasi vektor: ";
+            SetWindowTextW(image,(tag+label).c_str());
+            std::wstring story=p.note;
+            if(scene) story=std::wstring(L"Latar: ")+scene->setting+L".\n"+scene->note;
+            SetWindowTextW(note,windowsLines(story).c_str());
             SendMessageW(note,EM_SETSEL,0,0);
             SendMessageW(note,EM_SCROLLCARET,0,0);
+            const auto* v=host.findVerse(scene?scene->ref:p.ref);
+            verseIndex=v?static_cast<size_t>(v-host.data.verses.data()):host.data.verses.size();
+            EnableWindow(read,v!=nullptr);
             EnableWindow(back,host.drawing.selected>0);
             EnableWindow(forward,host.drawing.selected+1<static_cast<int>(host.current().sites.size()));
-            EnableWindow(read,host.opening<host.data.verses.size());
+            const auto num=static_cast<int>(related.size());
+            const auto count=L"Gambar "+std::to_wstring(frame+1)+L" dari "+std::to_wstring(num+1);
+            SetWindowTextW(artCount,count.c_str());
+            for(auto control:{artBack,artNext,artCount}) ShowWindow(control,num?SW_SHOW:SW_HIDE);
+            EnableWindow(artBack,frame>0);
+            EnableWindow(artNext,frame<num);
+            RECT rc{};GetClientRect(dialog,&rc);
+            arrange(rc.right,rc.bottom);
             InvalidateRect(image,nullptr,FALSE);
         }
         HWND controls() override {
@@ -108,37 +148,59 @@ class AtlasDialog final : public ReadingDialog {
             SetWindowSubclass(image,artworkProc,PICTURE,reinterpret_cast<DWORD_PTR>(this));
             caption=ui(L"STATIC",L"",SS_CENTER|SS_NOPREFIX,CAPTION);
             note=ui(L"EDIT",L"",ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL|WS_TABSTOP,NOTE);
-            back=button(L"\u2039  &Sebelum",BACK);
-            forward=button(L"&Berikut  \u203a",FORWARD);
+            artBack=button(L"\u2039  Ga&mbar",ARTBACK);
+            artCount=ui(L"STATIC",L"",SS_CENTER|SS_CENTERIMAGE|SS_NOPREFIX,ARTCOUNT);
+            artNext=button(L"Gamba&r  \u203a",ARTNEXT);
+            back=button(L"\u2039  &Tempat",BACK);
+            forward=button(L"T&empat  \u203a",FORWARD);
             read=button(L"Buka &ayat",IDOK);
             closeBtn=button(L"&Tutup",IDCANCEL,true);
-            refresh();
+            refresh(true);
             return closeBtn;
         }
         void arrange(int width,int height) override {
             const int m=px(10),gap=px(6),bar=px(28),inner=width-2*m;
-            const int capH=width<px(425)?px(34):px(21);
-            const int avail=height-2*m-bar-capH-gap*3;
+            const int capH=(width<px(425)||!related.empty())?px(34):px(21);
+            const int nav=related.empty()?0:bar+gap;
+            const int avail=height-2*m-bar-nav-capH-gap*3;
             const int ih=std::max(1,std::min(inner/2,avail-px(62)));
             place(image,(width-ih*2)/2,m,ih*2,ih);
-            place(caption,m,m+ih+gap,inner,capH);
-            place(note,m,m+ih+gap*2+capH,inner,avail-ih);
+            int edge=m+ih+gap;
+            if(nav) {
+                const int cell=px(91);
+                place(artBack,m,edge,cell,bar);
+                place(artCount,m+cell+gap,edge,inner-2*(cell+gap),bar);
+                place(artNext,width-m-cell,edge,cell,bar);
+                edge+=nav;
+            }
+            place(caption,m,edge,inner,capH);
+            place(note,m,edge+gap+capH,inner,avail-ih);
             const int y=height-m-bar,w=(inner-3*gap)/4;
             place(back,m,y,w,bar);place(forward,m+w+gap,y,w,bar);
             place(read,m+2*(w+gap),y,w,bar);place(closeBtn,m+3*(w+gap),y,inner-3*(w+gap),bar);
         }
         bool action(UINT id,UINT notification) override {
             if(notification!=BN_CLICKED) return false;
-            if(id==IDOK&&host.opening<host.data.verses.size()) {finish(IDOK);return true;}
+            if(id==IDOK&&verseIndex<host.data.verses.size()) {
+                host.opening=verseIndex;
+                finish(IDOK);return true;
+            }
+            if(id==ARTBACK||id==ARTNEXT) {
+                const int nextFrame=frame+(id==ARTBACK?-1:1);
+                if(nextFrame<0||nextFrame>static_cast<int>(related.size())) return true;
+                frame=nextFrame;refresh();
+                if(!IsWindowEnabled(GetFocus())) SetFocus(id==ARTBACK?artNext:artBack);
+                return true;
+            }
             if(id!=BACK&&id!=FORWARD) return false;
             host.select(host.drawing.selected+(id==BACK?-1:1));
-            refresh();
-            if(!IsWindowEnabled(GetFocus())) SetFocus(closeBtn);
+            refresh(true);
+            if(!IsWindowEnabled(GetFocus())||!IsWindowVisible(GetFocus())) SetFocus(closeBtn);
             return true;
         }
     public:
         SceneDialog(HINSTANCE app, HWND parent, AtlasDialog& ownerAtlas)
-            :ReadingDialog(app,parent,L"Ilustrasi konteks",462,402),host(ownerAtlas) {}
+            :ReadingDialog(app,parent,L"Ilustrasi konteks",462,ownerAtlas.hasGallery()?453:402),host(ownerAtlas) {}
     };
     void showContext() {
         SceneDialog popup(instance,dialog,*this);

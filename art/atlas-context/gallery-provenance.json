@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "id": "kelahiran-bintang",
+      "scene": "Orang majus melihat bintang",
+      "reference": "Matius 2:2",
+      "source": "GPT Image built-in, Nativity gallery sheet, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Nativity-Gallery.png",
+      "sourceCrop": [
+        5,
+        726,
+        714,
+        357
+      ],
+      "outputSHA256": "B9A37BC21AD7A357FE0DCBEB59B52C90A2CC099D609CE85921B577578EF98D9F"
+    },
+    {
+      "id": "kelahiran-gembala",
+      "scene": "Gembala di padang",
+      "reference": "Lukas 2:8",
+      "source": "GPT Image built-in, Nativity gallery sheet, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Nativity-Gallery.png",
+      "sourceCrop": [
+        7,
+        3,
+        710,
+        355
+      ],
+      "outputSHA256": "D8E256F69A54BBE9ECD6B79F709B8199F113F5E6CB46BE6555AE30E05490EF67"
+    },
+    {
+      "id": "kelahiran-majus-rumah",
+      "scene": "Orang majus mengunjungi Yesus",
+      "reference": "Matius 2:11",
+      "source": "GPT Image built-in, Nativity gallery sheet, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Nativity-Gallery.png",
+      "sourceCrop": [
+        731,
+        3,
+        710,
+        355
+      ],
+      "outputSHA256": "E98090C61A8E9175C299848F1BE46ED47D947BECE55A039CF27544379019F9F7"
+    },
+    {
+      "id": "kelahiran-maria",
+      "scene": "Gabriel menyampaikan kabar kepada Maria",
+      "reference": "Lukas 1:26",
+      "source": "GPT Image built-in, Nativity gallery sheet, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Nativity-Gallery.png",
+      "sourceCrop": [
+        730,
+        364,
+        712,
+        356
+      ],
+      "outputSHA256": "7A4D003B104D4E143F5A69B69B232A59C1CF37B30E3F844028AD52B513F4959A"
+    },
+    {
+      "id": "kelahiran-zakaria",
+      "scene": "Kabar untuk Zakharia",
+      "reference": "Lukas 1:11",
+      "source": "GPT Image built-in, Nativity gallery sheet, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Nativity-Gallery.png",
+      "sourceCrop": [
+        6,
+        364,
+        712,
+        356
+      ],
+      "outputSHA256": "1B9F87D31DA43B9BAA17BF678DA8063FAD264232266E8312C5FDDEEEA20D054C"
+    }
+  ]
+}

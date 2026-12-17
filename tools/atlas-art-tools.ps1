@@ -18,16 +18,31 @@ function Get-AtlasArtModel {
  $result
 }
 
-function Read-AtlasArtPack([string]$Folder) {
- $path=Join-Path $Folder 'manifest.tsv'
+function Get-AtlasGalleryModel {
+ $p=Join-Path (Split-Path -Parent $PSScriptRoot) 'src\atlas_gallery.hpp'
+ $result=[ordered]@{}
+ foreach($line in [IO.File]::ReadLines($p,[Text.Encoding]::UTF8)){
+  if($line -notmatch '^\s+\{"(?<id>[a-z][a-z-]+)",L"(?<title>[^"]+)",L"[^"]+",L"(?<ref>[^"]+)",'){continue}
+  $id=$Matches.id
+  if($result.Contains($id)){throw "Duplicate gallery entry $id."}
+  $result[$id]=[pscustomobject]@{Place=$Matches.title;Ref=$Matches.ref}
+ }
+ if($result.Count -lt 5){throw 'Atlas gallery model failed to parse.'}
+ $result
+}
+
+function Read-AtlasArtPack([string]$Folder,[switch]$Gallery) {
+ $manifest='manifest.tsv';$header='alkitab-atlas-gpt-image-v1'
+ if($Gallery){$manifest='gallery.tsv';$header='alkitab-atlas-gallery-v1'}
+ $path=Join-Path $Folder $manifest
  if(!(Test-Path -LiteralPath $path -PathType Leaf)){return}
  if((Get-Item -LiteralPath $path).Length -gt 65536){throw 'Oversized atlas image pack list.'}
- $model=Get-AtlasArtModel
+ $model=if($Gallery){Get-AtlasGalleryModel}else{Get-AtlasArtModel}
  $expected=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
  $hashes=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
  $entries=[Collections.Generic.List[string]]::new()
  $lines=[IO.File]::ReadAllLines($path,[Text.Encoding]::UTF8)
- if($lines.Length -lt 2 -or $lines[0] -cne 'alkitab-atlas-gpt-image-v1'){throw 'Invalid atlas image pack header.'}
+ if($lines.Length -lt 2 -or $lines[0] -cne $header){throw 'Invalid atlas image pack header.'}
  Add-Type -AssemblyName System.Drawing
  foreach($line in $lines[1..($lines.Length-1)]){
   if(!$line){continue}

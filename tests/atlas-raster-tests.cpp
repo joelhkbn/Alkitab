@@ -29,11 +29,12 @@ std::string hash(const std::string& s) {
 struct Files {
     fs::path base=fs::temp_directory_path()/(L"alkitab-atlas-raster-"+std::to_wstring(GetCurrentProcessId())+
         L"-"+std::to_wstring(GetTickCount64()));
-    fs::path root=base/L"atlas-context",manifest=root/L"manifest.tsv",image=root/L"02-08.jpg";
+    fs::path root=base/L"atlas-context",manifest=root/L"manifest.tsv",image=root/L"02-08.jpg",
+             gallery=root/L"gallery.tsv",star=root/L"kelahiran-bintang.jpg";
     Files() {assert(fs::create_directories(root));}
     ~Files() {
         std::error_code ignored;
-        for(const auto& p:{image,manifest,root,base}) fs::remove(p,ignored);
+        for(const auto& p:{image,manifest,star,gallery,root,base}) fs::remove(p,ignored);
     }
 };
 void jpeg(const fs::path& p,int w,int h) {
@@ -90,8 +91,25 @@ int main() {
         jpeg(files.image,400,400);
         write(files.manifest,header+"02-08\tMara\tKeluaran 15:23\t"+hash(bytes(files.image,512*1024))+"\n");
         assert(!scene.load(RasterStore(files.base),1,7));
+        const auto* star=galleryScene("kelahiran-bintang");
+        assert(star&&std::wstring_view(star->ref)==L"Matius 2:2");
+        assert(!galleryScene("unknown")&&galleryOrder(8,0)[1]==4&&galleryOrder(8,8)[0]==2&&galleryOrder(8,1)[0]==3);
+        assert(galleryOrder(8,2)[0]==-1);
+        jpeg(files.star,650,325);
+        const auto starHash=hash(bytes(files.star,512*1024));
+        const std::string galleryHeader="alkitab-atlas-gallery-v1\n";
+        const std::string validStar="kelahiran-bintang\tOrang majus melihat bintang\tMatius 2:2\t"+starHash+"\n";
+        assert(!scene.load(RasterStore(files.base),*star));
+        write(files.gallery,galleryHeader+validStar);
+        RasterStore both(files.base);
+        assert(both.hasGallery(*star)&&scene.load(both,*star));
+        assert(!both.hasGallery(galleryScenes[0]));
+        write(files.gallery,galleryHeader+"kelahiran-bintang\tOrang majus melihat bintang\tMatius 2:11\t"+starHash+"\n");
+        assert(!RasterStore(files.base).hasGallery(*star));
+        write(files.gallery,galleryHeader+"../kelahiran-bintang\tOrang majus melihat bintang\tMatius 2:2\t"+starHash+"\n");
+        assert(!RasterStore(files.base).hasGallery(*star));
     }
     gd::GdiplusShutdown(token);
     CoUninitialize();
-    std::cout<<"Atlas image pack: verified JPEG, wrong ref, wrong shape, missing, corrupt and duplicate cases passed\n";
+    std::cout<<"Atlas image pack: verified JPEG, wrong ref, wrong shape, missing, corrupt, duplicate and related gallery cases passed\n";
 }

@@ -7,7 +7,8 @@ param(
  [ValidateRange(1,3)][int]$Rows=3,
  [ValidateRange(0,12)][int]$Inset=2,
  [int[]]$XGuides,
- [int[]]$YGuides
+ [int[]]$YGuides,
+ [switch]$Gallery
 )
 # Use only after visually reviewing all cells. '-' rejects an empty cell.
 $ErrorActionPreference='Stop'
@@ -19,7 +20,7 @@ $out=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Ou
 if(Test-Path -LiteralPath $out){throw 'Review destination already exists.'}
 $idsFlat=@(($Ids -join ',').Split(',')|ForEach-Object {$_.Trim()})
 if($idsFlat.Count -ne ($Columns*$Rows)){throw "Supply $($Columns*$Rows) entries, in row-major order."}
-$model=Get-AtlasArtModel
+$model=if($Gallery){Get-AtlasGalleryModel}else{Get-AtlasArtModel}
 $img=[Drawing.Image]::FromFile($p)
 try{
  $w=$img.Width;$h=$img.Height

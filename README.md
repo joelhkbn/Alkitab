@@ -16,6 +16,8 @@ Menjalankan dengan `--no-guide` hanya melewati panduan untuk sesi tersebut.
 
 Dua belas tampilan: Abraham dan Yakub, Keluaran dan padang gurun, penaklukan Kanaan, para hakim, kerajaan Israel, Israel dan Yehuda terpecah, pembuangan Babel, kepulangan, zaman Yesus, Kisah Para Rasul, serta perjalanan Paulus pertama dan kedua. Tersedia 103 kisah bergambar, termasuk tempat yang muncul kembali dalam cerita berbeda. Misalnya, pilih Betel (Abram) atau Betel (Yakub) di titik yang sama, Mara dan Gosyen di bagian Keluaran, serta Babel di bagian Pembuangan Babel. Ke-103 adegan memiliki ilustrasi GPT Image yang telah diperiksa. Gambar vektor asli tetap tersedia sebagai cadangan jika berkas gambar hilang atau rusak. Gambar ikut di folder data dan tetap terbuka tanpa koneksi. Ini ilustrasi cerita, bukan rekonstruksi arkeologis.
 
+**Galeri kelahiran Yesus:** di Betlehem ada enam gambar. Tombol **Gambar** mengganti adegan tanpa memindahkan titik peta. Tombol **Tempat** berganti titik. Setiap adegan punya latar dan rujukan sendiri: gembala dekat Betlehem/Efrata, bintang yang dilihat orang majus di Timur, kunjungan mereka ke rumah di Betlehem, kabar untuk Zakharia di Yerusalem, dan kabar Gabriel kepada Maria di Nazaret. Dua adegan terakhir juga bisa dibuka dari titik masing-masing. **Buka ayat** membuka ayat untuk gambar yang sedang tampil.
+
 **Cara membaca peta:** tanda tanya dan lingkaran kosong menunjukkan perkiraan atau wilayah umum. Garis putus-putus menghubungkan tempat yang disebut dalam kisah, bukan rekonstruksi lintasan sebenarnya. Batas kerajaan yang berubah tidak digambar sebagai garis pasti. [Asal data dan keterbatasan peta dasar](docs/ATLAS-BASE.md).
 
 ## Build lokal

@@ -37,13 +37,18 @@ call :clearStalePair crossrefs.tsv CROSSREFS-NOTICE.txt
 if errorlevel 1 exit /b 1
 call :clearStalePair ayt-headings.tsv AYT-HEADINGS-NOTICE.txt
 if errorlevel 1 exit /b 1
-if exist "art\atlas-context\manifest.tsv" (
+set "atlasArt="
+if exist "art\atlas-context\manifest.tsv" set "atlasArt=1"
+if exist "art\atlas-context\gallery.tsv" set "atlasArt=1"
+if defined atlasArt (
   if not exist "build\data\atlas-context" mkdir "build\data\atlas-context"
   if not exist "build\data\atlas-context" exit /b 1
-  copy /y "art\atlas-context\??-??.jpg" "build\data\atlas-context\" >nul
+  copy /y "art\atlas-context\*.jpg" "build\data\atlas-context\" >nul
   if errorlevel 1 exit /b 1
-  copy /y "art\atlas-context\manifest.tsv" "build\data\atlas-context\manifest.tsv" >nul
-  if errorlevel 1 exit /b 1
+  for %%M in (manifest.tsv gallery.tsv) do if exist "art\atlas-context\%%M" (
+    copy /y "art\atlas-context\%%M" "build\data\atlas-context\%%M" >nul
+    if errorlevel 1 exit /b 1
+  )
 )
 copy /y BACA-DULU.txt build\ >nul
 echo Build selesai: build\Alkitab-Klasik.exe

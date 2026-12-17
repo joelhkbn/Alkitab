@@ -15,6 +15,9 @@ try {
   Run 'Startup guide' {& $shell -NoProfile -File .\tests\startup-guide-smoke.ps1}
   Run 'Historical atlas' {& $shell -NoProfile -File .\tests\atlas-smoke.ps1}
   Run 'Atlas story popups' {& $shell -NoProfile -File .\tests\atlas-context-smoke.ps1}
+  if(Test-Path -LiteralPath (Join-Path $root 'build\data\atlas-context\gallery.tsv') -PathType Leaf){
+   Run 'Atlas image gallery' {& $shell -NoProfile -File .\tests\atlas-gallery-smoke.ps1}
+  }
   Run 'Pinned corpora' {& .\tests\test-editions.bat}
   Run 'Study tools data' {& .\tests\test-study-data.bat}
   if($VerseCards){Run 'Verse-card PNG encoding' {& .\tests\test-card-renderer.bat}}

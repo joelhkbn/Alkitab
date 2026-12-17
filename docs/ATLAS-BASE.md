@@ -29,6 +29,8 @@ Kode lokasi menggunakan dua nomor **mulai dari 1**, seperti 02-08 untuk Mara: no
 
 Jalankan tools/prepare-atlas-art.ps1 dengan -InputFolder, -ReviewJson dan -OutputFolder yang baru. Periksa gambar dan provenance.json, simpan paket final di art/atlas-context, lalu jalankan build biasa. Build menyalin manifest dan JPEG sah ke build/data/atlas-context. Nama tempat, ayat, dimensi dan SHA-256 diperiksa; data geografis atau teks ayat tidak diubah. Uji Windows di tests/atlas-context-smoke.ps1 memeriksa gambar mana yang benar-benar ditampilkan.
 
+Galeri adegan terkait menggunakan `gallery.tsv` dan pemetaan di `src/atlas_gallery.hpp`. Pilih `-Gallery` saat menyiapkan gambar dan indeks galeri. Nama kunci, judul, ayat pembuka dan hash setiap JPG diperiksa. Berkas galeri opsional dan terpisah dari daftar 103 penanda. Satu aset galeri bisa ditampilkan dari beberapa penanda tanpa digandakan. Lokasi adegan ditulis di kartu; bintang dan padang gembala tidak menambah koordinat tertentu.
+
 ## Ulangi pengolahan
 
 Unduh tiga berkas sumber di atas ke satu folder. Jalankan:
