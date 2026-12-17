@@ -5,6 +5,7 @@ class AtlasDialog final : public ReadingDialog {
     const bible::Data& data;
     std::wstring edition;
     atlas::GraphicsSession engine;
+    atlasart::RasterStore raster;
     atlas::Map drawing;
     HWND eras=nullptr,sites=nullptr,detail=nullptr,open=nullptr,map=nullptr,
         previous=nullptr,next=nullptr,fit=nullptr,plus=nullptr,minus=nullptr,
@@ -41,6 +42,7 @@ class AtlasDialog final : public ReadingDialog {
     class SceneDialog final : public ReadingDialog {
         enum : UINT { PICTURE=2322,CAPTION,NOTE,BACK,FORWARD };
         AtlasDialog& host;
+        atlasart::RasterScene raster;
         HWND image=nullptr,caption=nullptr,note=nullptr,back=nullptr,forward=nullptr,
              read=nullptr,closeBtn=nullptr;
         // Prefer the side opposite the selected pin. Keep the popup still when
@@ -67,7 +69,8 @@ class AtlasDialog final : public ReadingDialog {
             HDC buffer=CreateCompatibleDC(dc);
             HBITMAP pixels=buffer?CreateCompatibleBitmap(dc,r.right,r.bottom):nullptr;
             const auto old=pixels?SelectObject(buffer,pixels):nullptr;
-            atlasart::draw(pixels?buffer:dc,r.right,r.bottom,host.drawing.eraIndex,host.drawing.selected);
+            if(!raster.paint(pixels?buffer:dc,r.right,r.bottom))
+                atlasart::draw(pixels?buffer:dc,r.right,r.bottom,host.drawing.eraIndex,host.drawing.selected);
             if(pixels) {
                 BitBlt(dc,0,0,r.right,r.bottom,buffer,0,0,SRCCOPY);
                 SelectObject(buffer,old); DeleteObject(pixels);
@@ -90,7 +93,8 @@ class AtlasDialog final : public ReadingDialog {
             const auto& p=host.pin();
             std::wstring label=std::wstring(p.name)+L"  \u00b7  "+p.ref;
             SetWindowTextW(caption,label.c_str());
-            SetWindowTextW(image,(L"Ilustrasi: "+label).c_str());
+            const bool imageReady=host.engine.token&&raster.load(host.raster,host.drawing.eraIndex,host.drawing.selected);
+            SetWindowTextW(image,((imageReady?L"Ilustrasi GPT Image: ":L"Ilustrasi vektor: ")+label).c_str());
             SetWindowTextW(note,p.note);
             SendMessageW(note,EM_SETSEL,0,0);
             SendMessageW(note,EM_SCROLLCARET,0,0);
@@ -297,8 +301,8 @@ class AtlasDialog final : public ReadingDialog {
     int startEra,startSite;
 public:
     size_t opening=0;
-    AtlasDialog(HINSTANCE app,HWND parent,const bible::Data& source,std::wstring label,int lastEra,int lastSite)
-        :ReadingDialog(app,parent,L"Peta Alkitab",1080,704),data(source),edition(std::move(label)),
+    AtlasDialog(HINSTANCE app,HWND parent,const bible::Data& source,std::wstring label,const fs::path& dataDir,int lastEra,int lastSite)
+        :ReadingDialog(app,parent,L"Peta Alkitab",1080,704),data(source),edition(std::move(label)),raster(dataDir),
          startEra(lastEra),startSite(lastSite) {}
     int eraIndex() const {return drawing.eraIndex;}
     int siteIndex() const {return drawing.selected;}

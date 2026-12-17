@@ -37,6 +37,7 @@
 #include "verse_card_render.hpp"
 #include "atlas_map.hpp"
 #include "atlas_art.hpp"
+#include "atlas_raster.hpp"
 
 namespace fs = std::filesystem;
 
@@ -2358,7 +2359,7 @@ private:
     int atlasEra=0,atlasSite=0;
     void openAtlas() {
         const HWND before=GetFocus();
-        AtlasDialog panel(instance,window,data,active?active->label:L"Demo",atlasEra,atlasSite);
+        AtlasDialog panel(instance,window,data,active?active->label:L"Demo",dataDir,atlasEra,atlasSite);
         const auto result=panel.run();
         atlasEra=panel.eraIndex();atlasSite=panel.siteIndex();
         if(result==-1) setStatus(L"Jendela Peta Alkitab tidak bisa dibuka.");

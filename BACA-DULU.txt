@@ -5,7 +5,9 @@ Peta Alkitab: Bahan > Peta Alkitab (Ctrl+Shift+M). Pilih zaman, klik
 titik atau label di peta untuk melihat ilustrasi, kisah dan rujukannya.
 Dari daftar, pilih nama lalu klik Ilustrasi (Alt+I). Pilih Buka ayat
 untuk membaca, atau Esc untuk kembali. Gambar bukan rekonstruksi
-arkeologis. Perbesar dengan + lalu geser peta dengan mouse.
+arkeologis. Ke-103 adegan menggunakan gambar GPT Image dari folder data.
+Jika aset hilang atau rusak, ilustrasi vektor tetap tampil.
+Perbesar dengan + lalu geser peta dengan mouse.
 Tanda ? menunjukkan perkiraan atau wilayah umum. Garis penghubung
 bukan rute pasti. Peta dasar modern: Made with Natural Earth.
 

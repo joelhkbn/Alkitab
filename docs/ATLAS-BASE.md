@@ -17,11 +17,17 @@ Made with Natural Earth. Peta dasar geografis menggunakan data fisik Natural Ear
 
 ## Ilustrasi dan titik cerita
 
-Setiap entri tempat membuka gambar kecil yang digambar lewat GDI+ dari bentuk vektor asli di aplikasi. Adegan, pakaian, bangunan dan bentang alam di jendela ilustrasi adalah interpretasi visual, **bukan** sumber data peta atau rekonstruksi arkeologis. Gambar tidak ditempel pada koordinat peta. Nama, rujukan dan catatan di bawah gambar diambil dari entri yang sama dengan panel tempat. Urutan gambar di setiap zaman mengikuti urutan entri tempat; jika entri dipindah atau ditambah, sesuaikan juga pemetaan di berkas atlas_art_*.inl.
+Setiap entri tempat membuka gambar kecil. Bila ada JPG GPT Image yang telah diperiksa, aplikasi menampilkannya dari folder data. Jika gambar belum tersedia, tidak cocok rujukannya, atau rusak, aplikasi tetap menampilkan ilustrasi vektor asli. Adegan, pakaian, bangunan dan bentang alam di jendela ilustrasi adalah interpretasi visual, **bukan** sumber data peta atau rekonstruksi arkeologis. Gambar tidak ditempel pada koordinat peta. Nama, rujukan dan catatan di bawah gambar diambil dari entri yang sama dengan panel tempat. Urutan gambar di setiap zaman mengikuti urutan entri tempat; jika entri dipindah atau ditambah, sesuaikan juga pemetaan di berkas atlas_art_*.inl.
 
 - Betel (Abram) dan Betel (Yakub) memakai titik geografis yang sama. Entri Yakub (Kejadian 28:10-19) tidak terhubung oleh garis perjalanan Abram.
 - Mara (Keluaran 15:23-25) diberi titik perkiraan di kawasan Sinai barat. Lokasi itu bukan identifikasi pasti. Lihat pembahasan tentang [usulan rute Keluaran dan pencarian Mara](https://academic.oup.com/book/36060/chapter-abstract/313143272).
 - Gosyen (Kejadian 47:27) ditampilkan sebagai latar sebelum Keluaran. Titik kawasan umum di Delta Nil timur bukan batas wilayah atau tempat tinggal yang telah dipastikan. Lihat [catatan tentang lokasi Gosyen](https://library.biblicalarchaeology.org/endnote/endnote-12-4/).
+
+### Pembaruan ilustrasi GPT Image
+
+Kode lokasi menggunakan dua nomor **mulai dari 1**, seperti 02-08 untuk Mara: nomor zaman, lalu nomor pada daftar tempat. Gambar dipersiapkan menjadi JPEG 2:1, lebar 320–880 px. Siapkan folder aset mentah terpisah dari Git. Buat JSON dengan array entries; tiap objek memuat id, nama file (file), dan asal gambar (source). Opsional crop berisi [x,y,lebar,tinggi]. Untuk gambar panel yang telah diperiksa satu per satu, tools/review-atlas-sheet.ps1 membantu menentukan crop dalam urutan kiri-kanan, atas-bawah. Grid bisa diberi batas potong secara manual. Sel yang tidak cocok harus ditolak, bukan dipindahkan ke cerita yang berbeda tanpa pemeriksaan.
+
+Jalankan tools/prepare-atlas-art.ps1 dengan -InputFolder, -ReviewJson dan -OutputFolder yang baru. Periksa gambar dan provenance.json, simpan paket final di art/atlas-context, lalu jalankan build biasa. Build menyalin manifest dan JPEG sah ke build/data/atlas-context. Nama tempat, ayat, dimensi dan SHA-256 diperiksa; data geografis atau teks ayat tidak diubah. Uji Windows di tests/atlas-context-smoke.ps1 memeriksa gambar mana yang benar-benar ditampilkan.
 
 ## Ulangi pengolahan
 

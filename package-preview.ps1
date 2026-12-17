@@ -23,6 +23,12 @@ foreach($pack in $optionalPacks) {
   $includedPacks += $pack
  }
 }
+$atlasPack = Join-Path $source 'data\atlas-context'
+if(Test-Path -LiteralPath (Join-Path $atlasPack 'manifest.tsv') -PathType Leaf){
+ . (Join-Path $PSScriptRoot 'tools\atlas-art-tools.ps1')
+ $entries += 'data\atlas-context\manifest.tsv'
+ foreach($asset in @(Read-AtlasArtPack $atlasPack)){$entries += "data\atlas-context\$asset"}
+}
 $hashes = @{}
 foreach($file in $entries) {
  $path = Join-Path $source $file

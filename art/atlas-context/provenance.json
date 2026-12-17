@@ -1,0 +1,1447 @@
+{
+  "entries": [
+    {
+      "id": "01-01",
+      "scene": "Ur",
+      "reference": "Kejadian 11:31",
+      "source": "GPT Image built-in, sheet 01, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-01.png",
+      "sourceCrop": [
+        3,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "F72110EAB86DC61974620FAD889ED7D05C782D915F41F53E80CB83E0D8AEE463"
+    },
+    {
+      "id": "01-02",
+      "scene": "Haran",
+      "reference": "Kejadian 11:31",
+      "source": "GPT Image built-in, sheet 01, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-01.png",
+      "sourceCrop": [
+        595,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "2A04BDEF38F134D108593D55DFEB8F13517F0401B9C6C6246E805681D2EE1A23"
+    },
+    {
+      "id": "01-03",
+      "scene": "Sikhem",
+      "reference": "Kejadian 12:6",
+      "source": "GPT Image built-in, sheet 01, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-01.png",
+      "sourceCrop": [
+        1186,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "2982FEA1761270143A4FEE02252D834B983798170D321AD2545DB82DD2AECC32"
+    },
+    {
+      "id": "01-04",
+      "scene": "Betel (Abram)",
+      "reference": "Kejadian 12:8",
+      "source": "GPT Image built-in, sheet 01, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-01.png",
+      "sourceCrop": [
+        4,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "D13EE4952D30135BC82721996B1E6D060BEC3313BF75476CABDECEB00610961B"
+    },
+    {
+      "id": "01-05",
+      "scene": "Negeb",
+      "reference": "Kejadian 12:9",
+      "source": "GPT Image built-in, sheet 01, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-01.png",
+      "sourceCrop": [
+        596,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "B94A4E52DC372584F0D2B6A13688CADDE3E7F8DD1152330B029CFC35BEF7AC03"
+    },
+    {
+      "id": "01-06",
+      "scene": "Mesir (Delta Nil)",
+      "reference": "Kejadian 12:10",
+      "source": "GPT Image built-in, sheet 01, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-01.png",
+      "sourceCrop": [
+        1187,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "8A94BCCEE8F8DA6FFEC7545AD9223B7CED7E6D90340053C6C2F8D4C02FE0B7D7"
+    },
+    {
+      "id": "01-07",
+      "scene": "Hebron dan Mamre",
+      "reference": "Kejadian 13:18",
+      "source": "GPT Image built-in, sheet 01, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-01.png",
+      "sourceCrop": [
+        3,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "11CCA18E2FA1D8D81D4A39D1BC0AC47D7C2F34EAFE841FB7FCE9047A0EA0609F"
+    },
+    {
+      "id": "01-08",
+      "scene": "Betel (Yakub)",
+      "reference": "Kejadian 28:12",
+      "source": "GPT Image built-in, Bible atlas highlights sheet, 2026-12-17",
+      "sourceFile": "Atlas-ImageGen-Highlights.png",
+      "sourceCrop": [
+        892,
+        2,
+        876,
+        438
+      ],
+      "outputSHA256": "3BE3BEB341504D1060763590FA991147601803AA869BEB446E7C5BBDB19D46B9"
+    },
+    {
+      "id": "02-01",
+      "scene": "Raamses (Delta Timur)",
+      "reference": "Keluaran 12:37",
+      "source": "GPT Image built-in, sheet 01, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-01.png",
+      "sourceCrop": [
+        595,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "4D59F9701198D7708D5955237216F5E365086C9F919002DBE849A23B6CB9B7D3"
+    },
+    {
+      "id": "02-02",
+      "scene": "Sukot (Wadi Tumilat)",
+      "reference": "Bilangan 33:5",
+      "source": "GPT Image built-in, sheet 01, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-01.png",
+      "sourceCrop": [
+        1186,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "B66CBA6C317156932AC2545647C43D71E911D667CFDE30D6E95FDD751EA20D37"
+    },
+    {
+      "id": "02-03",
+      "scene": "Sinai (lokasi tradisional)",
+      "reference": "Keluaran 19:2",
+      "source": "GPT Image built-in, sheet 02, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-02.png",
+      "sourceCrop": [
+        3,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "FB7872E3AFEB15B5D3D45B51F6D96722A46B0E222C98BEE9677BBEC74AF0F4AA"
+    },
+    {
+      "id": "02-04",
+      "scene": "Ezion-Geber",
+      "reference": "Bilangan 33:35",
+      "source": "GPT Image built-in, sheet 02, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-02.png",
+      "sourceCrop": [
+        595,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "940D0AC1B473822D7E2B36E8A30B308665811C4F822C4FF804C6E46A12B37DFD"
+    },
+    {
+      "id": "02-05",
+      "scene": "Kadesh (lokasi usulan)",
+      "reference": "Bilangan 33:36",
+      "source": "GPT Image built-in, sheet 02, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-02.png",
+      "sourceCrop": [
+        1186,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "99EB72721A57B09B3D14B7367C6133C003B2AA6AB6546BD619BB2051E6D00756"
+    },
+    {
+      "id": "02-06",
+      "scene": "Padang Moab",
+      "reference": "Bilangan 33:48",
+      "source": "GPT Image built-in, sheet 02, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-02.png",
+      "sourceCrop": [
+        4,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "2944F780E821EAF19C712C8853D2DAF7A74DDF3225E784BBB5A8DD6868660449"
+    },
+    {
+      "id": "02-07",
+      "scene": "Gunung Nebo",
+      "reference": "Ulangan 34:1",
+      "source": "GPT Image built-in, sheet 02, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-02.png",
+      "sourceCrop": [
+        596,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "0B0282D4DF1DE04160BC0C49E104801FAC4B1AD3280F339787872CE926F18596"
+    },
+    {
+      "id": "02-08",
+      "scene": "Mara",
+      "reference": "Keluaran 15:23",
+      "source": "GPT Image built-in, Bible atlas highlights sheet, 2026-12-17",
+      "sourceFile": "Atlas-ImageGen-Highlights.png",
+      "sourceCrop": [
+        5,
+        2,
+        876,
+        438
+      ],
+      "outputSHA256": "0208A9601C820C6542FB6ADAAEB334080A605F5AC17458B1BA9585551E622D83"
+    },
+    {
+      "id": "02-09",
+      "scene": "Gosyen (Delta Nil)",
+      "reference": "Kejadian 47:27",
+      "source": "GPT Image built-in, Bible atlas highlights sheet, 2026-12-17",
+      "sourceFile": "Atlas-ImageGen-Highlights.png",
+      "sourceCrop": [
+        3,
+        445,
+        880,
+        440
+      ],
+      "outputSHA256": "835388BF987A017DA6F963B985DC038E6294B260BC5D248C0F29A595AC10D9B9"
+    },
+    {
+      "id": "03-01",
+      "scene": "Gilgal (sekitar Yerikho)",
+      "reference": "Yosua 4:19",
+      "source": "GPT Image built-in, sheet 02, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-02.png",
+      "sourceCrop": [
+        1187,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "DBDB124C2813EEB20E453622246AE6CA386A8BC2DA7A16E18C0436813C43BCBD"
+    },
+    {
+      "id": "03-02",
+      "scene": "Yerikho",
+      "reference": "Yosua 6:20",
+      "source": "GPT Image built-in, sheet 02, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-02.png",
+      "sourceCrop": [
+        3,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "1D06BD7FABC0D7AA5434BB9284DA82A2AECBAE280700BC63B597CA25A0B27B91"
+    },
+    {
+      "id": "03-03",
+      "scene": "Ai (lokasi usulan)",
+      "reference": "Yosua 8:19",
+      "source": "GPT Image built-in, sheet 02, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-02.png",
+      "sourceCrop": [
+        595,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "994EAC1E92222852FE69F6FF958E0AAAD978B0E275CFB473CECF551483746257"
+    },
+    {
+      "id": "03-04",
+      "scene": "Gibeon",
+      "reference": "Yosua 9:3",
+      "source": "GPT Image built-in, sheet 02, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-02.png",
+      "sourceCrop": [
+        1186,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "F555652CABB3EE47E7AD54380C3EC40CD705662FEF31F4DE661BEBB94CBEC9AA"
+    },
+    {
+      "id": "03-05",
+      "scene": "Lakhis",
+      "reference": "Yosua 10:31",
+      "source": "GPT Image built-in, sheet 03, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-03.png",
+      "sourceCrop": [
+        3,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "FC92E0F077E67C3892391EEF60119AABA114C4DBD33D0CCAED34EE3BD1AD7941"
+    },
+    {
+      "id": "03-06",
+      "scene": "Hazor",
+      "reference": "Yosua 11:10",
+      "source": "GPT Image built-in, sheet 03, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-03.png",
+      "sourceCrop": [
+        595,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "9A74AB3A8BCA5D656BF0CA3915B943E62DB627163CB0638DA8919C6CA71D0697"
+    },
+    {
+      "id": "03-07",
+      "scene": "Silo",
+      "reference": "Yosua 18:1",
+      "source": "GPT Image built-in, sheet 03, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-03.png",
+      "sourceCrop": [
+        1186,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "FD4B2FF3EDB4D0FDB7FF7262749FB96D78AFF18BFF421F3C84F287B15B277327"
+    },
+    {
+      "id": "04-01",
+      "scene": "Gunung Tabor",
+      "reference": "Hakim-Hakim 4:6",
+      "source": "GPT Image built-in, sheet 03, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-03.png",
+      "sourceCrop": [
+        4,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "18E783A24E0CE15BBA0F4B58159BA39923BD5C49C1BD1CD853C4643DAAB37A0B"
+    },
+    {
+      "id": "04-02",
+      "scene": "Sungai Kison",
+      "reference": "Hakim-Hakim 4:7",
+      "source": "GPT Image built-in, sheet 03, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-03.png",
+      "sourceCrop": [
+        596,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "73846218ADB1AAAB8CC08B38E37ECE112D36FD5C0EB68C3C805D4C57EBD7C14F"
+    },
+    {
+      "id": "04-03",
+      "scene": "Mata Air Harod",
+      "reference": "Hakim-Hakim 7:1",
+      "source": "GPT Image built-in, sheet 03, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-03.png",
+      "sourceCrop": [
+        1187,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "B3CA71757F87185A852944BCC00EFE1928625A481A481A7B1A0214D08CD6F80B"
+    },
+    {
+      "id": "04-04",
+      "scene": "Ofra (wilayah Manasye)",
+      "reference": "Hakim-Hakim 8:27",
+      "source": "GPT Image built-in, sheet 03, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-03.png",
+      "sourceCrop": [
+        3,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "2DC6256E166FC496C6A30B3B63B23895F2F3225FCCD40D33C44DD97A5EF670A5"
+    },
+    {
+      "id": "04-05",
+      "scene": "Zora",
+      "reference": "Hakim-Hakim 13:2",
+      "source": "GPT Image built-in, sheet 03, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-03.png",
+      "sourceCrop": [
+        595,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "907E1D525B702731F8FB1119B576A799F91B36402AFABFA764420DDACDDAAF68"
+    },
+    {
+      "id": "04-06",
+      "scene": "Timna (Sefela)",
+      "reference": "Hakim-Hakim 14:1",
+      "source": "GPT Image built-in, sheet 03, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-03.png",
+      "sourceCrop": [
+        1186,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "D1E83B2F54B14B09145436418ACD1C991B03C604695E4C19AB056BC7E522BBE7"
+    },
+    {
+      "id": "04-07",
+      "scene": "Gaza",
+      "reference": "Hakim-Hakim 16:21",
+      "source": "GPT Image built-in, sheet 04, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-04.png",
+      "sourceCrop": [
+        3,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "C33D0DF9F629315A5CE2565F3F25E942638FAADDA0B2CE26FE5BBD35285EA780"
+    },
+    {
+      "id": "05-01",
+      "scene": "Hebron",
+      "reference": "2 Samuel 2:4",
+      "source": "GPT Image built-in, sheet 04, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-04.png",
+      "sourceCrop": [
+        595,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "7B9AC3D6B26AF94E6BAB859FE1FEE88BE2F63F6238562E73C255FECD3A3D4515"
+    },
+    {
+      "id": "05-02",
+      "scene": "Yerusalem",
+      "reference": "2 Samuel 5:7",
+      "source": "GPT Image built-in, sheet 04, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-04.png",
+      "sourceCrop": [
+        1186,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "793EE840829744D27565A25E97170BD5326E2E5705633C9B59126FE89FDCD753"
+    },
+    {
+      "id": "05-03",
+      "scene": "Gibeon",
+      "reference": "1 Raja-raja 3:5",
+      "source": "GPT Image built-in, sheet 04, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-04.png",
+      "sourceCrop": [
+        4,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "74107B458E426337218B7C3E59A2DA3E1C54248FEA7DA2A1E187E55455590139"
+    },
+    {
+      "id": "05-04",
+      "scene": "Gezer",
+      "reference": "1 Raja-raja 9:15",
+      "source": "GPT Image built-in, sheet 04, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-04.png",
+      "sourceCrop": [
+        596,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "7CC05E6D9F275147F2D3A4B5B4BA8BC0E1847AB13E8DC1C546CA9D18BABE2788"
+    },
+    {
+      "id": "05-05",
+      "scene": "Megido",
+      "reference": "1 Raja-raja 9:15",
+      "source": "GPT Image built-in, sheet 04, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-04.png",
+      "sourceCrop": [
+        1187,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "0C7176963C664019472FA8EA80C0C39DF85A0AAE02B7B51A72CE47DB165F18C1"
+    },
+    {
+      "id": "05-06",
+      "scene": "Hazor",
+      "reference": "1 Raja-raja 9:15",
+      "source": "GPT Image built-in, sheet 04, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-04.png",
+      "sourceCrop": [
+        3,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "E75A97919BD2B0BFC3862996B5DC4508716F6A0C0C87BD02374CE736E585C998"
+    },
+    {
+      "id": "05-07",
+      "scene": "Betlehem",
+      "reference": "1 Samuel 16:13",
+      "source": "GPT Image built-in, sheet 04, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-04.png",
+      "sourceCrop": [
+        595,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "E6E6E25F544A799F82C1D3FD148E1AB024B11C529F75E771E6CE397913348ED2"
+    },
+    {
+      "id": "06-01",
+      "scene": "Sikhem",
+      "reference": "1 Raja-raja 12:1",
+      "source": "GPT Image built-in, sheet 04, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-04.png",
+      "sourceCrop": [
+        1186,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "38DA2EBD58D640F570CBEBC47F4010382255BA2F61A0FEB854B7339FA38BFF95"
+    },
+    {
+      "id": "06-02",
+      "scene": "Samaria",
+      "reference": "1 Raja-raja 16:24",
+      "source": "GPT Image built-in, sheet 05, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-05.png",
+      "sourceCrop": [
+        3,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "8320484CC99AD0AC0803F82B5B060DE077E54C366D6CAAAAF75B5B507E9FED14"
+    },
+    {
+      "id": "06-03",
+      "scene": "Yerusalem",
+      "reference": "1 Raja-raja 12:21",
+      "source": "GPT Image built-in, sheet 05, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-05.png",
+      "sourceCrop": [
+        595,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "94A3738639863310306B9091612997B8C55140BBAF20A696641A922342F07730"
+    },
+    {
+      "id": "06-04",
+      "scene": "Betel",
+      "reference": "1 Raja-raja 12:29",
+      "source": "GPT Image built-in, sheet 05, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-05.png",
+      "sourceCrop": [
+        1186,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "1DA2159B43725C222138EEBA2FF1A3FEC29517647814C79C10E6DEAF528ED7B1"
+    },
+    {
+      "id": "06-05",
+      "scene": "Dan",
+      "reference": "1 Raja-raja 12:29",
+      "source": "GPT Image built-in, sheet 05, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-05.png",
+      "sourceCrop": [
+        4,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "5B2575192AC0862AB210E3C0EA6A6C3EA52D159D69865079C92EBC35CB771BFB"
+    },
+    {
+      "id": "06-06",
+      "scene": "Tirza",
+      "reference": "1 Raja-raja 16:23",
+      "source": "GPT Image built-in, sheet 05, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-05.png",
+      "sourceCrop": [
+        596,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "97F1D84719A88C743AEC1679B9100A6F3A13DCDD35FF9EB1899A33454DC41557"
+    },
+    {
+      "id": "06-07",
+      "scene": "Lakhis",
+      "reference": "2 Raja-raja 18:14",
+      "source": "GPT Image built-in, sheet 05, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-05.png",
+      "sourceCrop": [
+        1187,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "05B32339B40D5346135FF3C7AB459B267A2784BFF45C9BD797D130B4FBDB7930"
+    },
+    {
+      "id": "06-08",
+      "scene": "Damsyik",
+      "reference": "2 Raja-raja 16:9",
+      "source": "GPT Image built-in, sheet 05, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-05.png",
+      "sourceCrop": [
+        3,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "E24B0F62CA66FC1FFF89CC38126C31C9904253F89656334AB0151EB1236E4AB4"
+    },
+    {
+      "id": "07-01",
+      "scene": "Yerusalem",
+      "reference": "2 Raja-raja 25:9",
+      "source": "GPT Image built-in, sheet 05, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-05.png",
+      "sourceCrop": [
+        595,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "7BE1CE82A738EF7CE833417C293994AE7B957B2AC2C1AC32CFF83FC1E5ECE31E"
+    },
+    {
+      "id": "07-02",
+      "scene": "Babel",
+      "reference": "2 Raja-raja 24:15",
+      "source": "GPT Image built-in, Bible atlas highlights sheet, 2026-12-17",
+      "sourceFile": "Atlas-ImageGen-Highlights.png",
+      "sourceCrop": [
+        890,
+        445,
+        880,
+        440
+      ],
+      "outputSHA256": "7C9088E06E355343881E545FE1DA99949E3735C49366D3BF45DD3E856F96AFB5"
+    },
+    {
+      "id": "07-03",
+      "scene": "Dataran Yerikho",
+      "reference": "2 Raja-raja 25:5",
+      "source": "GPT Image built-in, sheet 05, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-05.png",
+      "sourceCrop": [
+        1186,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "EA281CE2DD311BBB1645E291A363A26CE67B8A201B2830DF39CFF78339F6118F"
+    },
+    {
+      "id": "07-04",
+      "scene": "Ribla",
+      "reference": "2 Raja-raja 25:6",
+      "source": "GPT Image built-in, sheet 06, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-06.png",
+      "sourceCrop": [
+        3,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "EBA1056EBA54E852F4F6FBEF3C3962F57FBFA85B08836346886538B158B5EA34"
+    },
+    {
+      "id": "07-05",
+      "scene": "Mizpa (Benyamin)",
+      "reference": "2 Raja-raja 25:23",
+      "source": "GPT Image built-in, sheet 06, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-06.png",
+      "sourceCrop": [
+        595,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "E3C61A0F9160FC6C2F974E7A05F2871CF2E62AE84B8FADE3D6A8698E5A023991"
+    },
+    {
+      "id": "07-06",
+      "scene": "Tahpanhes",
+      "reference": "Yeremia 43:7",
+      "source": "GPT Image built-in, sheet 06, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-06.png",
+      "sourceCrop": [
+        1186,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "A538484E87C5DE030D95A5EDB4FD2B73B5449B9F3EBC6F172163D08B528CB798"
+    },
+    {
+      "id": "07-07",
+      "scene": "Lakhis",
+      "reference": "Yeremia 34:7",
+      "source": "GPT Image built-in, sheet 06, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-06.png",
+      "sourceCrop": [
+        4,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "245A28FF30D86B906A84743D1D1078B5BBF3965D346B8E9CE7ED2B8A375D15FC"
+    },
+    {
+      "id": "08-01",
+      "scene": "Babel",
+      "reference": "Ezra 7:6",
+      "source": "GPT Image built-in, sheet 06, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-06.png",
+      "sourceCrop": [
+        596,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "D0DF399654209064F41E45DD39B09415E133CAB2E2A566373C1DCAB03BE97C50"
+    },
+    {
+      "id": "08-02",
+      "scene": "Yerusalem",
+      "reference": "Ezra 7:8",
+      "source": "GPT Image built-in, sheet 06, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-06.png",
+      "sourceCrop": [
+        1187,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "99D26F5157C392CFD3FA8C331C469A8E7B6C4EA4A674C2AFED0748C5264E7787"
+    },
+    {
+      "id": "08-03",
+      "scene": "Susa",
+      "reference": "Nehemia 1:1",
+      "source": "GPT Image built-in, sheet 06, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-06.png",
+      "sourceCrop": [
+        3,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "4A0096665FA836A951CC36785D4FC17E01C3D7AAE766F29F8B3473635C7D8313"
+    },
+    {
+      "id": "08-04",
+      "scene": "Betlehem",
+      "reference": "Ezra 2:21",
+      "source": "GPT Image built-in, sheet 06, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-06.png",
+      "sourceCrop": [
+        595,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "E19931FF9FF4AB32C16F121ECAF71373DCC8A33CF8259B9C64D7E7724768FBF3"
+    },
+    {
+      "id": "08-05",
+      "scene": "Yerikho",
+      "reference": "Nehemia 3:2",
+      "source": "GPT Image built-in, sheet 06, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-06.png",
+      "sourceCrop": [
+        1186,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "CD78409C9C3F149F4009C363E2B9259D83E8BF79745E8709997239393DDB63D6"
+    },
+    {
+      "id": "08-06",
+      "scene": "Anatot",
+      "reference": "Ezra 2:23",
+      "source": "GPT Image built-in, sheet 07, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-07.png",
+      "sourceCrop": [
+        3,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "6085E281A36A8EAE9E4DEB75B03728F2A4447B0B092D7618267B8B1B5F97C4FD"
+    },
+    {
+      "id": "08-07",
+      "scene": "Tekoa",
+      "reference": "Nehemia 3:5",
+      "source": "GPT Image built-in, sheet 07, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-07.png",
+      "sourceCrop": [
+        595,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "3DC2F0B4E4FAE2CB2D3EA6179A3AC340D33000D1D59E8817D7CAB0121E943B73"
+    },
+    {
+      "id": "09-01",
+      "scene": "Betlehem",
+      "reference": "Matius 2:1",
+      "source": "GPT Image built-in, sheet 07, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-07.png",
+      "sourceCrop": [
+        1186,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "710EED96D3AEA88CC712161B548200572E14EA58DF1A3D042FA36FDF058653A7"
+    },
+    {
+      "id": "09-02",
+      "scene": "Nazaret",
+      "reference": "Matius 2:23",
+      "source": "GPT Image built-in, sheet 07, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-07.png",
+      "sourceCrop": [
+        4,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "44F779BD29F738603978373B1BDA5CD0A85BD29D97924AB1252688B18A03F39D"
+    },
+    {
+      "id": "09-03",
+      "scene": "Kapernaum",
+      "reference": "Matius 4:13",
+      "source": "GPT Image built-in, sheet 07, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-07.png",
+      "sourceCrop": [
+        596,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "B53A9D845DDD5F8F4F083004D322374FEF1F8AFD455766D84DBB1B2CDA264DF1"
+    },
+    {
+      "id": "09-04",
+      "scene": "Danau Galilea",
+      "reference": "Markus 4:39",
+      "source": "GPT Image built-in, sheet 07, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-07.png",
+      "sourceCrop": [
+        1187,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "CF72FA5B9748A295915488E8C01501B8850FD4A5E7FB8B6CAFFC2E3ECAAE8051"
+    },
+    {
+      "id": "09-05",
+      "scene": "Nain",
+      "reference": "Lukas 7:11",
+      "source": "GPT Image built-in, sheet 07, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-07.png",
+      "sourceCrop": [
+        3,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "7B5868F6B91A75CEA81722E8B86D6F25C2894A8658A3387C1268CF04AC6C3E02"
+    },
+    {
+      "id": "09-06",
+      "scene": "Sikhar (wilayah)",
+      "reference": "Yohanes 4:5",
+      "source": "GPT Image built-in, sheet 07, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-07.png",
+      "sourceCrop": [
+        595,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "396225E5B55799B9ACE1DBF553ED1C847A77782C72F892B53ED675BDEEFF1661"
+    },
+    {
+      "id": "09-07",
+      "scene": "Yerikho",
+      "reference": "Lukas 19:1",
+      "source": "GPT Image built-in, sheet 07, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-07.png",
+      "sourceCrop": [
+        1186,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "9730D5AB50CBD13FE6C3B274C97A16871CEDC992EFD62BF4ABCC2B79F67B3DC0"
+    },
+    {
+      "id": "09-08",
+      "scene": "Betania dekat Yerusalem",
+      "reference": "Yohanes 11:1",
+      "source": "GPT Image built-in, Atlas-GPT-Sheet-08, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-08.png",
+      "sourceCrop": [
+        4,
+        2,
+        582,
+        291
+      ],
+      "outputSHA256": "7735BFF0C4BA9121788C345B1A7C3FB816142219FDB6EC2F2A39E3E93BAD80C2"
+    },
+    {
+      "id": "09-09",
+      "scene": "Yerusalem",
+      "reference": "Yohanes 12:12",
+      "source": "GPT Image built-in, Atlas-GPT-Sheet-08, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-08.png",
+      "sourceCrop": [
+        596,
+        2,
+        582,
+        291
+      ],
+      "outputSHA256": "C531A3D31772973ECE1C8FEA51B22DEA4332CD9186392E98F1064233C8629404"
+    },
+    {
+      "id": "09-10",
+      "scene": "Kaisarea Filipi",
+      "reference": "Matius 16:13",
+      "source": "GPT Image built-in, Atlas-GPT-Sheet-08, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-08.png",
+      "sourceCrop": [
+        1187,
+        2,
+        582,
+        291
+      ],
+      "outputSHA256": "0AB17C2ED94D59E5878FE4756E8803EBBEAA8CD13D2914D010AD22DAFD556C74"
+    },
+    {
+      "id": "10-01",
+      "scene": "Yerusalem",
+      "reference": "Kisah Para Rasul 2:5",
+      "source": "GPT Image built-in, Atlas-GPT-Sheet-08, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-08.png",
+      "sourceCrop": [
+        3,
+        297,
+        584,
+        292
+      ],
+      "outputSHA256": "13558E7E01AB76AF7E2F912B633D463AA949C70C62F1FF3B21AC6B2B28CB0A30"
+    },
+    {
+      "id": "10-02",
+      "scene": "Samaria (wilayah)",
+      "reference": "Kisah Para Rasul 8:5",
+      "source": "GPT Image built-in, Atlas-GPT-Sheet-08, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-08.png",
+      "sourceCrop": [
+        595,
+        297,
+        584,
+        292
+      ],
+      "outputSHA256": "463A12B1D4B26D0742603EDAEA165167479EB245A4487CE66001AE74BF341224"
+    },
+    {
+      "id": "10-03",
+      "scene": "Asdod",
+      "reference": "Kisah Para Rasul 8:40",
+      "source": "GPT Image built-in, Atlas-GPT-Sheet-08, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-08.png",
+      "sourceCrop": [
+        1186,
+        297,
+        584,
+        292
+      ],
+      "outputSHA256": "647CC0AD9C735E0AB90330A31A4479EA502F34FFBE6313A974543E47FC378DBD"
+    },
+    {
+      "id": "10-04",
+      "scene": "Lida",
+      "reference": "Kisah Para Rasul 9:32",
+      "source": "GPT Image built-in, Atlas-GPT-Sheet-08, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-08.png",
+      "sourceCrop": [
+        3,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "D3FCD193C2D8094F0FE496B3662519BE4B40E0A5B886F3752BB4F3C7136FFF3C"
+    },
+    {
+      "id": "10-05",
+      "scene": "Yope",
+      "reference": "Kisah Para Rasul 9:36",
+      "source": "GPT Image built-in, Atlas-GPT-Sheet-08, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-08.png",
+      "sourceCrop": [
+        595,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "199F666CD164AB6D6E11711404A003A645112349499CAE03C2EE763F19E0C5FD"
+    },
+    {
+      "id": "10-06",
+      "scene": "Kaisarea Maritima",
+      "reference": "Kisah Para Rasul 10:1",
+      "source": "GPT Image built-in, Atlas-GPT-Sheet-08, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-08.png",
+      "sourceCrop": [
+        1186,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "4D6073981CC555929D8B4D04CF3C6D18371C3188D95C3F4FBD1E86B8A1DF25D3"
+    },
+    {
+      "id": "10-07",
+      "scene": "Damsyik",
+      "reference": "Kisah Para Rasul 9:3",
+      "source": "GPT Image built-in, sheet 09, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-09.png",
+      "sourceCrop": [
+        3,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "CBF2FBCFBD2CB7C5E084582C2C30D44EFE1A38AB1A679C48E1663492D58B2C09"
+    },
+    {
+      "id": "10-08",
+      "scene": "Tarsus",
+      "reference": "Kisah Para Rasul 9:30",
+      "source": "GPT Image built-in, sheet 09, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-09.png",
+      "sourceCrop": [
+        595,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "C81F8E1FD7870C5B43854584074B96E96E4233D8A33A80D2EC19FC243FC8CDC6"
+    },
+    {
+      "id": "10-09",
+      "scene": "Antiokhia Siria",
+      "reference": "Kisah Para Rasul 11:26",
+      "source": "GPT Image built-in, sheet 09, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-09.png",
+      "sourceCrop": [
+        1186,
+        2,
+        584,
+        292
+      ],
+      "outputSHA256": "F16DD9A9D9F4490323B0C21C62423571EA95CA04C53E95F319355AA15634A85D"
+    },
+    {
+      "id": "11-01",
+      "scene": "Antiokhia Siria",
+      "reference": "Kisah Para Rasul 13:2",
+      "source": "GPT Image built-in, sheet 09, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-09.png",
+      "sourceCrop": [
+        4,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "B0E85F1A86BD0C1B95E5DE1499B8CBE63F2AA70BFCE50BD13E0096A23E4C74B9"
+    },
+    {
+      "id": "11-02",
+      "scene": "Seleukia Pieria",
+      "reference": "Kisah Para Rasul 13:4",
+      "source": "GPT Image built-in, sheet 09, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-09.png",
+      "sourceCrop": [
+        596,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "28236F1C593FDBDFC1C2F12CF60FFBA1CC0CD2494C0BC3F70D63167433992DE2"
+    },
+    {
+      "id": "11-03",
+      "scene": "Salamis",
+      "reference": "Kisah Para Rasul 13:5",
+      "source": "GPT Image built-in, sheet 09, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-09.png",
+      "sourceCrop": [
+        1187,
+        298,
+        582,
+        291
+      ],
+      "outputSHA256": "C13068AF2AD6A71A1F4EC37CA817AEAFF89A99567FDC9442FF2E889734178846"
+    },
+    {
+      "id": "11-04",
+      "scene": "Pafos",
+      "reference": "Kisah Para Rasul 13:6",
+      "source": "GPT Image built-in, sheet 09, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-09.png",
+      "sourceCrop": [
+        3,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "DD6B8CF70E51B3CB369445469E309C44AF64BD2B7C5823B55B113C7E5C75BCB2"
+    },
+    {
+      "id": "11-05",
+      "scene": "Perga",
+      "reference": "Kisah Para Rasul 13:13",
+      "source": "GPT Image built-in, sheet 09, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-09.png",
+      "sourceCrop": [
+        595,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "4538D49CAD1077241DB998A1FC5ADB725D6AB394B297A6D22A3D76A0786EAD03"
+    },
+    {
+      "id": "11-06",
+      "scene": "Antiokhia Pisidia",
+      "reference": "Kisah Para Rasul 13:14",
+      "source": "GPT Image built-in, sheet 09, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-09.png",
+      "sourceCrop": [
+        1186,
+        593,
+        584,
+        292
+      ],
+      "outputSHA256": "CB5F97A4D59FB8CD37FBAACC6ACC0500ED9065BBED1EB39B04E260BBAFB33E95"
+    },
+    {
+      "id": "11-07",
+      "scene": "Ikonium",
+      "reference": "Kisah Para Rasul 14:1",
+      "source": "GPT Image built-in, sheet 10, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-10.png",
+      "sourceCrop": [
+        5,
+        3,
+        580,
+        290
+      ],
+      "outputSHA256": "86679ADB446D9F4C2A9354EF4672BF2EA041C35711B9FBE17330140CAB00FEC4"
+    },
+    {
+      "id": "11-08",
+      "scene": "Listra",
+      "reference": "Kisah Para Rasul 14:6",
+      "source": "GPT Image built-in, sheet 10, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-10.png",
+      "sourceCrop": [
+        597,
+        3,
+        580,
+        290
+      ],
+      "outputSHA256": "5DFDE997060828C0CD12DB6ECE22E8A9AFAB8B354BE600A2BB65982747393CBF"
+    },
+    {
+      "id": "11-09",
+      "scene": "Derbe (perkiraan)",
+      "reference": "Kisah Para Rasul 14:20",
+      "source": "GPT Image built-in, sheet 10, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-10.png",
+      "sourceCrop": [
+        1188,
+        3,
+        580,
+        290
+      ],
+      "outputSHA256": "2BCCE10D20B3D646FECF1C1C88D9426CF0618BDEFF7CCB317102DE979BA91012"
+    },
+    {
+      "id": "11-10",
+      "scene": "Atalia",
+      "reference": "Kisah Para Rasul 14:25",
+      "source": "GPT Image built-in, sheet 10, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-10.png",
+      "sourceCrop": [
+        6,
+        299,
+        578,
+        289
+      ],
+      "outputSHA256": "B0FD13E252F06DA866917B9A36CF5074F1066585B4E93674C16E84115FD694A5"
+    },
+    {
+      "id": "12-01",
+      "scene": "Antiokhia Siria",
+      "reference": "Kisah Para Rasul 15:40",
+      "source": "GPT Image built-in, sheet 10, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-10.png",
+      "sourceCrop": [
+        598,
+        299,
+        578,
+        289
+      ],
+      "outputSHA256": "AD6402AECE1CA8E47724FBDB8455160831DDC2A04BCC00BC04076075EA01092A"
+    },
+    {
+      "id": "12-02",
+      "scene": "Derbe (perkiraan)",
+      "reference": "Kisah Para Rasul 16:1",
+      "source": "GPT Image built-in, sheet 10, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-10.png",
+      "sourceCrop": [
+        1189,
+        299,
+        578,
+        289
+      ],
+      "outputSHA256": "220B041AA37D81FA6F386A91180A3AE25A6C91B94A969980669A5E8A2C6A1E46"
+    },
+    {
+      "id": "12-03",
+      "scene": "Listra",
+      "reference": "Kisah Para Rasul 16:1",
+      "source": "GPT Image built-in, sheet 10, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-10.png",
+      "sourceCrop": [
+        5,
+        594,
+        580,
+        290
+      ],
+      "outputSHA256": "9E35297877BC2BC5882870DD6FDD09BCFD2C16CF660A6E63EDD79F21FFC5741F"
+    },
+    {
+      "id": "12-04",
+      "scene": "Troas",
+      "reference": "Kisah Para Rasul 16:8",
+      "source": "GPT Image built-in, sheet 10, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-10.png",
+      "sourceCrop": [
+        597,
+        594,
+        580,
+        290
+      ],
+      "outputSHA256": "2D194467465F153B20DBFC09CE8DC46774861FBD7BB61BEFB83A6B99AA66E49D"
+    },
+    {
+      "id": "12-05",
+      "scene": "Samotrake",
+      "reference": "Kisah Para Rasul 16:11",
+      "source": "GPT Image built-in, sheet 10, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-10.png",
+      "sourceCrop": [
+        1188,
+        594,
+        580,
+        290
+      ],
+      "outputSHA256": "8CA0ADEDAE555BB4B69DAA11E8CC8A754AB03133BEA587F2E830825C6E1E0E2A"
+    },
+    {
+      "id": "12-06",
+      "scene": "Neapolis",
+      "reference": "Kisah Para Rasul 16:11",
+      "source": "GPT Image built-in, sheet 11, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-11.png",
+      "sourceCrop": [
+        5,
+        3,
+        580,
+        290
+      ],
+      "outputSHA256": "031860143B8209C6C1674FF7ADC2893C737D4AA2A4D18375F7DD83A91C5F6802"
+    },
+    {
+      "id": "12-07",
+      "scene": "Filipi",
+      "reference": "Kisah Para Rasul 16:12",
+      "source": "GPT Image built-in, sheet 11, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-11.png",
+      "sourceCrop": [
+        597,
+        3,
+        580,
+        290
+      ],
+      "outputSHA256": "8E2C5629017B9E428B72C8CDE49986B8D2C818CED400B8F37AF45D7AFB9C6688"
+    },
+    {
+      "id": "12-08",
+      "scene": "Tesalonika",
+      "reference": "Kisah Para Rasul 17:1",
+      "source": "GPT Image built-in, sheet 11, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-11.png",
+      "sourceCrop": [
+        1188,
+        3,
+        580,
+        290
+      ],
+      "outputSHA256": "F4011EE3F47D75D5A187CD9AF77479F86E08D07A453B630F54AA6D03B28F6C5B"
+    },
+    {
+      "id": "12-09",
+      "scene": "Berea",
+      "reference": "Kisah Para Rasul 17:10",
+      "source": "GPT Image built-in, sheet 11, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-11.png",
+      "sourceCrop": [
+        6,
+        299,
+        578,
+        289
+      ],
+      "outputSHA256": "74F5CE22D3B6A5500196C27D3F1F2CAC72A013498948548D12DD8EECBBA9C153"
+    },
+    {
+      "id": "12-10",
+      "scene": "Atena",
+      "reference": "Kisah Para Rasul 17:15",
+      "source": "GPT Image built-in, sheet 11, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-11.png",
+      "sourceCrop": [
+        598,
+        299,
+        578,
+        289
+      ],
+      "outputSHA256": "2EB3E077DB460FC792F2F51E92AF3B31E0686EEDB73A0FB1EFE6ABF75242AB35"
+    },
+    {
+      "id": "12-11",
+      "scene": "Korintus",
+      "reference": "Kisah Para Rasul 18:1",
+      "source": "GPT Image built-in, sheet 11, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-11.png",
+      "sourceCrop": [
+        1189,
+        299,
+        578,
+        289
+      ],
+      "outputSHA256": "14650F706A12E38C04B7B5A7672C115C5B87D690F0FEA8DB1AA58EB6A7B37FFF"
+    },
+    {
+      "id": "12-12",
+      "scene": "Kengkrea",
+      "reference": "Kisah Para Rasul 18:18",
+      "source": "GPT Image built-in, sheet 11, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-11.png",
+      "sourceCrop": [
+        5,
+        594,
+        580,
+        290
+      ],
+      "outputSHA256": "F762FA5AD0319F86A90510FAECE01BC7C935C88A14C57ABC0432F3611985B0E9"
+    },
+    {
+      "id": "12-13",
+      "scene": "Efesus",
+      "reference": "Kisah Para Rasul 18:19",
+      "source": "GPT Image built-in, sheet 11, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-11.png",
+      "sourceCrop": [
+        597,
+        594,
+        580,
+        290
+      ],
+      "outputSHA256": "6A87C1C15133578DE5D1BE9346945B36B6BFB6946347BC973830177E2B321D73"
+    },
+    {
+      "id": "12-14",
+      "scene": "Kaisarea Maritima",
+      "reference": "Kisah Para Rasul 18:22",
+      "source": "GPT Image built-in, sheet 11, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Sheet-11.png",
+      "sourceCrop": [
+        1188,
+        594,
+        580,
+        290
+      ],
+      "outputSHA256": "EC924C35B3C476F1AB4A8727BC7A54CD184D8BDAFF8CA29F3D475E3777824EB6"
+    }
+  ],
+  "schema": 1
+}

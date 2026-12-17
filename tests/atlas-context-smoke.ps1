@@ -1,6 +1,6 @@
 param(
  [string]$Binary=(Join-Path $PSScriptRoot '..\build\Alkitab-Klasik.exe'),
- [string]$CaptureDirectory
+ [string]$CaptureDirectory, [int]$MinimumRaster=0
 )
 $ErrorActionPreference='Stop'
 # Reuse the existing Win32 private desktop, isolated LOCALAPPDATA and timed HWND operations.
@@ -162,6 +162,14 @@ try {
   if(!(Test-Path -LiteralPath $CaptureDirectory -PathType Container)){[void](New-Item -ItemType Directory -Path $CaptureDirectory)}
   $CaptureDirectory=(Resolve-Path -LiteralPath $CaptureDirectory).Path
  }
+ $expectedRaster=[Collections.Generic.HashSet[string]]::new()
+ $manifest=Join-Path (Split-Path $binaryPath -Parent) 'data\atlas-context\manifest.tsv'
+ if(Test-Path -LiteralPath $manifest -PathType Leaf){
+  foreach($row in (Get-Content -LiteralPath $manifest -Encoding UTF8)){
+   if($row -match '^(\d\d-\d\d)\t'){[void]$expectedRaster.Add($Matches[1])}
+  }
+ }
+ $rasterCount=0
  $ayt=Join-Path (Split-Path $binaryPath -Parent) 'data\ayt.tsv'
  if(!(Test-Path -LiteralPath $ayt -PathType Leaf)){throw "Native AYT test data missing beside executable: $ayt"}
  $verses=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -199,6 +207,10 @@ try {
    $desktop.Post($button,0x00f5,0,[IntPtr]::Zero) # BM_CLICK; owner remains on private desktop
    $popup=Wait-For {Context-Windows | Select-Object -First 1} "context for $label"
    $art=Control $popup 2322
+   $imageLabel=$desktop.Text($art)
+   $renderedRaster=$imageLabel.StartsWith('Ilustrasi GPT Image: ')
+   if($expectedRaster.Contains($tag) -ne $renderedRaster){throw "Unexpected image source at $tag $label ($imageLabel)."}
+   if($renderedRaster){$rasterCount++}
    $caption=$desktop.Text((Control $popup 2323))
    $note=$desktop.Text((Control $popup 2324))
    $reference=Get-Citation $caption
@@ -244,6 +256,7 @@ try {
  }
  $duplicates | ForEach-Object {"ART DETAIL: $_"}
  Check ($total -ge 103) "$total location popups visited"
+ Check ($rasterCount -ge $MinimumRaster -and $rasterCount -eq $expectedRaster.Count) "$rasterCount GPT Image assets matched the packaged scene IDs"
  Check ($examples.Count -eq 4) 'Mara, Yakub at Betel, Gosyen, and Babel each have their own panel'
  Pick-Era 0
  Pick-Place 1

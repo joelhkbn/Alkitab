@@ -37,6 +37,10 @@ call :clearStalePair crossrefs.tsv CROSSREFS-NOTICE.txt
 if errorlevel 1 exit /b 1
 call :clearStalePair ayt-headings.tsv AYT-HEADINGS-NOTICE.txt
 if errorlevel 1 exit /b 1
+if exist "art\atlas-context\manifest.tsv" (
+  powershell.exe -NoProfile -File "tools\stage-atlas-art.ps1"
+  if errorlevel 1 exit /b 1
+)
 copy /y BACA-DULU.txt build\ >nul
 echo Build selesai: build\Alkitab-Klasik.exe
 exit /b 0
