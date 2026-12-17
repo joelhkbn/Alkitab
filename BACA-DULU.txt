@@ -44,3 +44,13 @@ menghapus penanda.
 
 Untuk menghapus daftar bacaan terbaru, tekan Ctrl+H dan pilih Hapus riwayat
 edisi ini. Konfirmasi menyebut edisi; posisi baca dan penanda tetap utuh.
+Menu Bahan
+- Catatan Ayat: buka atau simpan catatan untuk ayat di edisi yang sedang
+  dibaca. Catatan berbeda untuk rujukan yang sama di edisi lain.
+- Daftar Ayat: beri nama daftar, tambahkan ayat aktif, lalu pakai Naik/Turun
+  untuk mengatur urutan. Buka ayat dari daftar untuk pindah ke rujukan aslinya.
+- Bandingkan Edisi: lihat rujukan yang sama dari edisi yang terpasang.
+  Ayat yang tidak ada tidak diganti dengan ayat terdekat.
+
+Catatan dan daftar disimpan di profil Windows ini. Paket tidak berisi
+catatan pribadi atau daftar bawaan; kedua daftar mulai kosong.

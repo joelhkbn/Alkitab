@@ -6,6 +6,6 @@
 
 Batas tetap: Win32 C++ ringan, offline, gaya tiga panel; tanpa akun, cloud sync, atau paket teks edisi lengkap di GitHub. Integrasikan satu perubahan yang sudah lulus tes sebelum masuk ke fitur berikutnya.
 
-Kandidat berikutnya, belum dibangun: mode baca opsional yang melipat panel kitab
+Mode Baca opsional sudah tersedia dan bisa melipat panel kitab
 dan pasal di layar kecil. Tampilan tiga panel tetap menjadi default. Perlu uji
 monitor fisik dengan DPI tinggi sebelum menyatakan layout itu selesai.

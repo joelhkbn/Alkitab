@@ -13,6 +13,7 @@ try {
  if(!$DemoOnly){
   Run 'Build Windows' {& .\build-win.bat}
   Run 'Pinned corpora' {& .\tests\test-editions.bat}
+  Run 'Study tools data' {& .\tests\test-study-data.bat}
   $archive=Join-Path $root 'build\Alkitab-Klasik-QA.zip'
   Run 'Package integrity' {& $shell -NoProfile -File .\tests\package-smoke.ps1}
   Run 'Package for native smoke' {& $shell -NoProfile -File .\package-preview.ps1 -OutputPath $archive}

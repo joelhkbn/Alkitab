@@ -1,5 +1,12 @@
 # Perubahan Alkitab Klasik
 
+## Preview Bahan
+
+- Tambah Mode Baca untuk melipat panel Kitab dan Pasal tanpa pindah ayat.
+- Catatan Ayat, Daftar Ayat bernama, dan Bandingkan Edisi tersedia di menu Bahan.
+- Penyimpanan catatan dan daftar hanya lokal. Bandingkan memakai nomor ayat
+  yang sama persis dan menyatakan jika ayat atau edisi tidak tersedia.
+
 ## Preview 0.1 • iterasi QA Windows
 
 - Pencarian menerima bentuk seperti `Yoh 3 ayat 16`, rentang dengan tanda pisah, dan rentang lintas pasal. Batas yang tidak ada di edisi aktif ditolak dengan pesan.

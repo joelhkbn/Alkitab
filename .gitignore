@@ -13,3 +13,7 @@
 !/data/NOTICES.txt
 __pycache__/
 *.py[cod]
+
+# Never stage reader-created study data.
+verse-notes.tsv*
+verse-lists.tsv*

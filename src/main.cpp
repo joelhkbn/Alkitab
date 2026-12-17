@@ -16,13 +16,17 @@
 #include <filesystem>
 #include <limits>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 #include "clipboard_format.hpp"
+#include "edition_compare.hpp"
 #include "reader.hpp"
 #include "reader_shortcuts.hpp"
 #include "result_layout.hpp"
+#include "verse_lists.hpp"
+#include "verse_notes.hpp"
 
 namespace fs = std::filesystem;
 
@@ -34,6 +38,7 @@ constexpr UINT ID_FIND_ALL=1014, ID_RESULTS=1015, ID_STATUS=1016, ID_SOURCE=1017
 constexpr UINT ID_CLOSE_RESULTS=1018, ID_GO_RESULT=1019, ID_ABOUT=1020, ID_QUIT=1021;
 constexpr UINT ID_TOOLS=1100, ID_BOOKMARK_ADD=1110, ID_BOOKMARK_REMOVE=1111, ID_BOOKMARK_TOGGLE=1112;
 constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_READ_MODE=1140, ID_BOOKMARK_BASE=1200, ID_RECENT_BASE=1300;
+constexpr UINT ID_VERSE_NOTE=1150, ID_VERSE_LISTS=1151, ID_EDITION_COMPARE=1152;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
@@ -209,6 +214,484 @@ void drawGlyph(HDC dc,int icon,int x,int y,int w) {
     }
     RestoreDC(dc,mode);
 }
+
+// Native modal panels inherit the reader's owner, font scale and keyboard navigation.
+class ReadingDialog {
+public:
+    ReadingDialog(HINSTANCE app,HWND parent,const wchar_t* caption,int width,int height)
+        : instance(app),owner(parent),dialogTitle(caption),preferredWidth(width),preferredHeight(height) {}
+    ReadingDialog(const ReadingDialog&)=delete;
+    ReadingDialog& operator=(const ReadingDialog&)=delete;
+    virtual ~ReadingDialog() { if(font) DeleteObject(font); }
+    INT_PTR run() {
+        struct alignas(DWORD) Blank { DLGTEMPLATE dlg; WORD menu,cls,caption; } layout{};
+        layout.dlg.style=WS_POPUP|WS_CAPTION|WS_SYSMENU|WS_THICKFRAME|DS_MODALFRAME;
+        layout.dlg.dwExtendedStyle=WS_EX_CONTROLPARENT;
+        layout.dlg.cx=220; layout.dlg.cy=160;
+        return DialogBoxIndirectParamW(instance,&layout.dlg,owner,dispatch,reinterpret_cast<LPARAM>(this));
+    }
+protected:
+    HINSTANCE instance;
+    HWND owner,dialog=nullptr;
+    UINT dpi=96;
+    HWND ui(const wchar_t* cls,const wchar_t* text,DWORD style,UINT id=0,DWORD ex=0) {
+        HWND h=CreateWindowExW(ex,cls,text,style|WS_CHILD|WS_VISIBLE,0,0,1,1,dialog,
+            reinterpret_cast<HMENU>(static_cast<UINT_PTR>(id)),instance,nullptr);
+        if(h&&font) SendMessageW(h,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);
+        return h;
+    }
+    HWND button(const wchar_t* title,UINT id,bool defaultButton=false) {
+        return ui(L"BUTTON",title,WS_TABSTOP|(defaultButton?BS_DEFPUSHBUTTON:BS_PUSHBUTTON),id);
+    }
+    void place(HWND h,int x,int y,int w,int ht) {
+        if(h) MoveWindow(h,x,y,std::max(1,w),std::max(1,ht),TRUE);
+    }
+    int px(int size) const { return MulDiv(size,static_cast<int>(dpi),96); }
+    void finish(INT_PTR result) { EndDialog(dialog,result); }
+    static std::wstring textOf(HWND h,int limit) {
+        if(!h) return {};
+        int count=std::min(GetWindowTextLengthW(h),limit);
+        if(count<=0) return {};
+        std::wstring text(static_cast<size_t>(count)+1,L'\0');
+        int actual=GetWindowTextW(h,text.data(),count+1);
+        text.resize(static_cast<size_t>(std::max(0,actual)));
+        return text;
+    }
+    static std::wstring windowsLines(std::wstring_view text) {
+        std::wstring result;
+        result.reserve(text.size());
+        for(size_t i=0;i<text.size();++i) {
+            if(text[i]==L'\r'||text[i]==L'\n') {
+                if(text[i]==L'\r'&&i+1<text.size()&&text[i+1]==L'\n') ++i;
+                result+=L"\r\n";
+            } else result+=text[i];
+        }
+        return result;
+    }
+    virtual HWND controls()=0;
+    virtual void arrange(int width,int height)=0;
+    virtual bool action(UINT id,UINT notification)=0;
+private:
+    const wchar_t* dialogTitle;
+    int preferredWidth,preferredHeight;
+    HFONT font=nullptr;
+    bool ready=false;
+    static BOOL CALLBACK childFont(HWND h,LPARAM font) {
+        SendMessageW(h,WM_SETFONT,static_cast<WPARAM>(font),TRUE);
+        return TRUE;
+    }
+    void resetFont() {
+        HFONT next=CreateFontW(-MulDiv(9,dpi,72),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+        if(!next) return;
+        EnumChildWindows(dialog,childFont,reinterpret_cast<LPARAM>(next));
+        if(font) DeleteObject(font);
+        font=next;
+    }
+    void arrangeClient() {
+        RECT rc{};
+        if(ready&&GetClientRect(dialog,&rc)&&rc.right>0&&rc.bottom>0)
+            arrange(static_cast<int>(rc.right),static_cast<int>(rc.bottom));
+    }
+    static INT_PTR CALLBACK dispatch(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
+        if(msg==WM_INITDIALOG) {
+            auto self=reinterpret_cast<ReadingDialog*>(l);
+            if(!self) return FALSE;
+            self->dialog=hwnd;
+            SetWindowLongPtrW(hwnd,DWLP_USER,reinterpret_cast<LONG_PTR>(self));
+            self->dpi=windowDpi(self->owner);
+            SetWindowTextW(hwnd,self->dialogTitle);
+            self->resetFont();
+            HWND initial=self->controls();
+            self->ready=true;
+            RECT area=workArea(MonitorFromWindow(self->owner,MONITOR_DEFAULTTONEAREST)),anchor=area;
+            GetWindowRect(self->owner,&anchor);
+            const int width=std::min(self->px(self->preferredWidth),areaSpan(area.left,area.right,640));
+            const int height=std::min(self->px(self->preferredHeight),areaSpan(area.top,area.bottom,440));
+            const auto wantedX=anchor.left+(anchor.right-anchor.left-width)/2;
+            const auto wantedY=anchor.top+(anchor.bottom-anchor.top-height)/2;
+            SetWindowPos(hwnd,nullptr,areaOrigin(wantedX,area.left,area.right,width),
+                areaOrigin(wantedY,area.top,area.bottom,height),width,height,SWP_NOZORDER|SWP_NOACTIVATE);
+            self->arrangeClient();
+            if(initial) { SetFocus(initial); return FALSE; }
+            return TRUE;
+        }
+        auto self=reinterpret_cast<ReadingDialog*>(GetWindowLongPtrW(hwnd,DWLP_USER));
+        if(!self) return FALSE;
+        if(msg==WM_SIZE) { self->arrangeClient(); return TRUE; }
+        if(msg==WM_GETMINMAXINFO&&l) {
+            const RECT area=workArea(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST));
+            auto info=reinterpret_cast<MINMAXINFO*>(l);
+            info->ptMinTrackSize.x=std::min(self->px(355),areaSpan(area.left,area.right,640));
+            info->ptMinTrackSize.y=std::min(self->px(300),areaSpan(area.top,area.bottom,440));
+            return TRUE;
+        }
+        if(msg==WM_DPICHANGED&&l) {
+            self->dpi=std::clamp(static_cast<UINT>(HIWORD(w)),96u,480u);
+            self->resetFont();
+            auto r=reinterpret_cast<const RECT*>(l);
+            const RECT area=workArea(MonitorFromRect(r,MONITOR_DEFAULTTONEAREST));
+            const int width=std::min(areaSpan(r->left,r->right,1),areaSpan(area.left,area.right,640));
+            const int height=std::min(areaSpan(r->top,r->bottom,1),areaSpan(area.top,area.bottom,440));
+            SetWindowPos(hwnd,nullptr,areaOrigin(r->left,area.left,area.right,width),
+                areaOrigin(r->top,area.top,area.bottom,height),width,height,SWP_NOZORDER|SWP_NOACTIVATE);
+            self->arrangeClient();
+            return TRUE;
+        }
+        if(msg==WM_CLOSE||(msg==WM_COMMAND&&LOWORD(w)==IDCANCEL)) { self->finish(IDCANCEL); return TRUE; }
+        if(msg==WM_COMMAND&&self->action(LOWORD(w),HIWORD(w))) return TRUE;
+        return FALSE;
+    }
+};
+
+bool prepareUserData(const fs::path& file) {
+    if(file.empty()||file.parent_path().empty()) return false;
+    std::error_code ec;
+    fs::create_directories(file.parent_path(),ec);
+    return !ec;
+}
+
+const wchar_t* noteProblem(bible::VerseNotesStatus code) {
+    switch(code) {
+        case bible::VerseNotesStatus::Malformed: return L"Berkas catatan tidak bisa dibaca. Data lama tidak diubah.";
+        case bible::VerseNotesStatus::IoError: return L"Catatan tidak bisa disimpan ke folder aplikasi.";
+        case bible::VerseNotesStatus::Busy: return L"Catatan sedang dipakai. Coba lagi.";
+        case bible::VerseNotesStatus::Invalid: return L"Rujukan atau isi catatan tidak valid.";
+        case bible::VerseNotesStatus::Limit: return L"Batas catatan tercapai (250 catatan, 4.096 karakter per catatan).";
+        case bible::VerseNotesStatus::Conflict: return L"Catatan berubah di jendela lain. Buka ulang sebelum menyimpan.";
+        case bible::VerseNotesStatus::Ok: return L"";
+    }
+    return L"Catatan tidak bisa disimpan.";
+}
+
+class VerseNoteDialog final : public ReadingDialog {
+public:
+    VerseNoteDialog(HINSTANCE app,HWND owner,fs::path path,bible::VerseNoteKey key,std::wstring label,
+                    std::wstring excerpt,std::optional<std::wstring> existing)
+        : ReadingDialog(app,owner,L"Catatan Ayat",555,375),file(std::move(path)),ref(std::move(key)),
+          reference(std::move(label)),preview(std::move(excerpt)),original(std::move(existing)) {}
+    std::wstring outcome;
+private:
+    fs::path file;
+    bible::VerseNoteKey ref;
+    std::wstring reference,preview;
+    std::optional<std::wstring> original;
+    HWND headline=nullptr,excerpt=nullptr,input=nullptr,feedback=nullptr,remove=nullptr,saveNote=nullptr,cancel=nullptr;
+    constexpr static UINT ID_NOTE_TEXT=2100,ID_NOTE_DELETE=2101;
+    HWND controls() override {
+        headline=ui(L"STATIC",reference.c_str(),SS_LEFTNOWORDWRAP|SS_NOPREFIX);
+        excerpt=ui(L"STATIC",preview.c_str(),SS_LEFT|SS_NOPREFIX);
+        const std::wstring value=original?windowsLines(*original):L"";
+        input=ui(L"EDIT",value.c_str(),WS_TABSTOP|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN,
+            ID_NOTE_TEXT,WS_EX_CLIENTEDGE);
+        SendMessageW(input,EM_SETLIMITTEXT,static_cast<WPARAM>(bible::max_verse_note_units),0);
+        feedback=ui(L"STATIC",L"Tersimpan lokal untuk ayat dan edisi ini.",SS_LEFT|SS_NOPREFIX);
+        remove=button(L"Hapus",ID_NOTE_DELETE);
+        EnableWindow(remove,original.has_value());
+        saveNote=button(L"Simpan",IDOK,true);
+        cancel=button(L"Batal",IDCANCEL);
+        SendMessageW(dialog,DM_SETDEFID,IDOK,0);
+        return input;
+    }
+    void arrange(int w,int h) override {
+        const int m=px(12), footer=h-px(38),notice=footer-px(42);
+        place(headline,m,m,w-2*m,px(23));
+        place(excerpt,m,px(38),w-2*m,px(39));
+        place(input,m,px(81),w-2*m,notice-px(86));
+        place(feedback,m,notice,w-2*m,px(40));
+        place(remove,m,footer,px(78),px(27));
+        place(saveNote,w-m-px(167),footer,px(83),px(27));
+        place(cancel,w-m-px(76),footer,px(76),px(27));
+    }
+    bool action(UINT id,UINT notification) override {
+        if(notification!=BN_CLICKED||(id!=IDOK&&id!=ID_NOTE_DELETE)) return false;
+        std::wstring value=id==ID_NOTE_DELETE?L"":textOf(input,static_cast<int>(2*bible::max_verse_note_units));
+        if((!original&&value.empty())||(original&&value==windowsLines(*original))) {
+            outcome=L"Catatan tidak berubah."; finish(IDOK); return true;
+        }
+        if(value.size()>bible::max_verse_note_units) {
+            SetWindowTextW(feedback,L"Catatan melebihi batas 4.096 karakter."); return true;
+        }
+        if(value.empty()&&original&&MessageBoxW(dialog,
+            L"Hapus catatan pribadi untuk rujukan ini?",L"Hapus catatan",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) return true;
+        if(!prepareUserData(file)) {
+            SetWindowTextW(feedback,L"Folder catatan tidak bisa dibuat."); return true;
+        }
+        std::optional<std::wstring_view> expected;
+        if(original) expected=*original;
+        const auto saved=bible::write_verse_note(file,ref,value,expected);
+        if(saved!=bible::VerseNotesStatus::Ok) { SetWindowTextW(feedback,noteProblem(saved)); return true; }
+        outcome=(value.empty()?L"Catatan dihapus: ":L"Catatan disimpan: ")+reference;
+        finish(IDOK); return true;
+    }
+};
+
+class EditionCompareDialog final : public ReadingDialog {
+public:
+    EditionCompareDialog(HINSTANCE app,HWND owner,std::wstring title,std::wstring body)
+        : ReadingDialog(app,owner,L"Bandingkan Edisi",655,475),reference(std::move(title)),comparison(std::move(body)) {}
+private:
+    std::wstring reference,comparison;
+    HWND headline=nullptr,read=nullptr,close=nullptr;
+    HWND controls() override {
+        headline=ui(L"STATIC",reference.c_str(),SS_LEFT|SS_NOPREFIX);
+        read=ui(L"EDIT",L"",WS_TABSTOP|WS_VSCROLL|ES_READONLY|ES_MULTILINE|ES_AUTOVSCROLL,
+            2120,WS_EX_CLIENTEDGE);
+        SendMessageW(read,EM_SETLIMITTEXT,220000,0);
+        const std::wstring text=windowsLines(comparison);
+        SetWindowTextW(read,text.c_str());
+        SendMessageW(read,EM_SETSEL,0,0);
+        close=button(L"Tutup",IDCANCEL,true);
+        SendMessageW(dialog,DM_SETDEFID,IDCANCEL,0);
+        return read;
+    }
+    void arrange(int w,int h) override {
+        const int m=px(12),footer=h-px(38);
+        place(headline,m,m,w-2*m,px(39));
+        place(read,m,px(50),w-2*m,footer-px(56));
+        place(close,w-m-px(83),footer,px(83),px(27));
+    }
+    bool action(UINT,UINT) override { return false; }
+};
+
+std::wstring entryLabel(const bible::verse_lists::Entry& entry) {
+    return entry.book+L" "+std::to_wstring(entry.chapter)+L":"+std::to_wstring(entry.verse)+L" ("+entry.edition+L")";
+}
+bool sameListEntry(const bible::verse_lists::Entry& a,const bible::verse_lists::Entry& b) {
+    return a.edition==b.edition&&a.chapter==b.chapter&&a.verse==b.verse&&
+        bible::detail::book_key(a.book)==bible::detail::book_key(b.book);
+}
+
+class VerseListsDialog final : public ReadingDialog {
+public:
+    using Entry=bible::verse_lists::Entry;
+    VerseListsDialog(HINSTANCE app,HWND owner,fs::path path,std::optional<Entry> current)
+        : ReadingDialog(app,owner,L"Daftar Ayat",665,456),file(std::move(path)),currentRef(std::move(current)) {}
+    std::optional<Entry> opening;
+    std::wstring outcome;
+private:
+    constexpr static UINT ID_LIST_NAMES=2130,ID_LIST_REFERENCES=2131,ID_LIST_NAME=2132,ID_LIST_CREATE=2133;
+    constexpr static UINT ID_LIST_ADD=2134,ID_LIST_OPEN=2135,ID_LIST_REMOVE=2136;
+    constexpr static UINT ID_LIST_RENAME=2137,ID_LIST_DELETE=2138,ID_LIST_UP=2139,ID_LIST_DOWN=2140;
+    fs::path file;
+    std::optional<Entry> currentRef;
+    bible::verse_lists::Store store;
+    HWND current=nullptr,listsLabel=nullptr,itemsLabel=nullptr,lists=nullptr,refs=nullptr,nameLabel=nullptr,name=nullptr;
+    HWND create=nullptr,rename=nullptr,deleteList=nullptr,up=nullptr,down=nullptr;
+    HWND add=nullptr,open=nullptr,remove=nullptr,close=nullptr,feedback=nullptr;
+    bool readable=false;
+    void feedbackText(const std::wstring& s) { SetWindowTextW(feedback,s.c_str()); }
+    const bible::verse_lists::Collection* selectedList() const {
+        const LRESULT index=SendMessageW(lists,LB_GETCURSEL,0,0);
+        if(index<0||static_cast<size_t>(index)>=store.collections.size()) return nullptr;
+        return &store.collections[static_cast<size_t>(index)];
+    }
+    std::optional<Entry> selectedRef() const {
+        const auto* collection=selectedList();
+        const LRESULT index=SendMessageW(refs,LB_GETCURSEL,0,0);
+        if(!collection||index<0||static_cast<size_t>(index)>=collection->entries.size()) return std::nullopt;
+        return collection->entries[static_cast<size_t>(index)];
+    }
+    void enableActions() {
+        EnableWindow(create,readable);
+        EnableWindow(name,readable);
+        const auto* list=selectedList();
+        EnableWindow(add,readable&&list&&currentRef.has_value());
+        EnableWindow(rename,readable&&list);
+        EnableWindow(deleteList,readable&&list);
+        const bool has=selectedRef().has_value();
+        EnableWindow(open,has);
+        EnableWindow(remove,readable&&has);
+        const LRESULT row=SendMessageW(refs,LB_GETCURSEL,0,0);
+        EnableWindow(up,readable&&has&&row>0);
+        EnableWindow(down,readable&&has&&list&&row>=0&&static_cast<size_t>(row)+1<list->entries.size());
+    }
+    void showEntries(int selected=0) {
+        SendMessageW(refs,LB_RESETCONTENT,0,0);
+        if(const auto* c=selectedList()) {
+            for(const auto& e:c->entries) {
+                const std::wstring item=entryLabel(e);
+                SendMessageW(refs,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(item.c_str()));
+            }
+            if(!c->entries.empty()) SendMessageW(refs,LB_SETCURSEL,
+                std::clamp(selected,0,static_cast<int>(c->entries.size())-1),0);
+        }
+        enableActions();
+    }
+    void showLists(std::wstring_view preferred={},int selected=0) {
+        SendMessageW(lists,LB_RESETCONTENT,0,0);
+        int index=0;
+        const auto* c=preferred.empty()?nullptr:store.find(preferred);
+        if(c) index=static_cast<int>(c-store.collections.data());
+        for(const auto& entry:store.collections)
+            SendMessageW(lists,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(entry.name.c_str()));
+        if(!store.collections.empty()) SendMessageW(lists,LB_SETCURSEL,index,0);
+        showEntries(selected);
+    }
+    bool loadForEdit(bible::verse_lists::Store& copy) {
+        if(!readable||!copy.load(file)) {
+            feedbackText(L"Daftar ayat tidak bisa dibaca. Data lama tidak diubah.");
+            return false;
+        }
+        return true;
+    }
+    bool save(bible::verse_lists::Store& copy,std::wstring_view selected,int entryIndex,const std::wstring& status) {
+        if(!prepareUserData(file)||!copy.save(file)) {
+            feedbackText(L"Daftar gagal disimpan atau berubah di jendela lain. Tidak ada data yang ditimpa.");
+            return false;
+        }
+        store=std::move(copy);
+        showLists(selected,entryIndex);
+        outcome=status; feedbackText(status);
+        return true;
+    }
+    HWND controls() override {
+        const std::wstring label=currentRef?L"Ayat aktif: "+entryLabel(*currentRef):L"Ayat aktif belum dipilih; daftar masih bisa dibuka.";
+        current=ui(L"STATIC",label.c_str(),SS_LEFT|SS_NOPREFIX);
+        listsLabel=ui(L"STATIC",L"Daftar tersimpan",SS_LEFT);
+        itemsLabel=ui(L"STATIC",L"Ayat dalam daftar",SS_LEFT);
+        lists=ui(L"LISTBOX",L"",WS_TABSTOP|WS_VSCROLL|LBS_NOTIFY|LBS_NOINTEGRALHEIGHT,ID_LIST_NAMES,WS_EX_CLIENTEDGE);
+        refs=ui(L"LISTBOX",L"",WS_TABSTOP|WS_VSCROLL|WS_HSCROLL|LBS_NOTIFY|LBS_NOINTEGRALHEIGHT,
+            ID_LIST_REFERENCES,WS_EX_CLIENTEDGE);
+        SendMessageW(refs,LB_SETHORIZONTALEXTENT,px(700),0);
+        nameLabel=ui(L"STATIC",L"Nama daftar:",SS_LEFT|SS_CENTERIMAGE);
+        name=ui(L"EDIT",L"",WS_TABSTOP|ES_AUTOHSCROLL,ID_LIST_NAME,WS_EX_CLIENTEDGE);
+        SendMessageW(name,EM_SETLIMITTEXT,static_cast<WPARAM>(bible::verse_lists::max_name),0);
+        SendMessageW(name,EM_SETCUEBANNER,FALSE,reinterpret_cast<LPARAM>(L"Nama untuk buat atau ganti nama daftar"));
+        create=button(L"Buat daftar",ID_LIST_CREATE);
+        rename=button(L"Ganti nama",ID_LIST_RENAME);
+        deleteList=button(L"Hapus daftar",ID_LIST_DELETE);
+        up=button(L"Naik",ID_LIST_UP);
+        down=button(L"Turun",ID_LIST_DOWN);
+        add=button(L"Tambah ayat",ID_LIST_ADD);
+        open=button(L"Buka ayat",ID_LIST_OPEN,true);
+        remove=button(L"Hapus ayat",ID_LIST_REMOVE);
+        feedback=ui(L"STATIC",L"",SS_LEFT|SS_NOPREFIX);
+        close=button(L"Tutup",IDCANCEL);
+        SendMessageW(dialog,DM_SETDEFID,ID_LIST_OPEN,0);
+        readable=store.load(file);
+        showLists();
+        if(!readable) feedbackText(L"Daftar tidak bisa dibaca. Data lama tidak diubah.");
+        else if(store.collections.empty()) feedbackText(L"Buat daftar, misalnya Bahan khotbah atau Ibadah Minggu.");
+        else feedbackText(L"Daftar tersimpan lokal. Klik dua kali pada ayat untuk membuka.");
+        return store.collections.empty()&&readable?name:lists;
+    }
+    void arrange(int w,int h) override {
+        const int m=px(12),gap=px(7), listW=std::clamp(w/3,px(100),px(198)), detailX=m+listW+gap;
+        const int row1=h-px(150),row2=h-px(120),row3=h-px(90),footer=h-px(40);
+        place(current,m,m,w-2*m,px(25));
+        place(listsLabel,m,px(40),listW,px(19));
+        place(itemsLabel,detailX,px(40),w-detailX-m,px(19));
+        place(lists,m,px(61),listW,row1-px(67));
+        place(refs,detailX,px(61),w-detailX-m,row1-px(67));
+        place(nameLabel,m,row1,px(77),px(25));
+        place(name,m+px(80),row1,w-2*m-px(183),px(25));
+        place(create,w-m-px(96),row1,px(96),px(25));
+        place(rename,m,row2,px(91),px(25));
+        place(deleteList,m+px(98),row2,px(96),px(25));
+        place(up,m+px(201),row2,px(43),px(25));
+        place(down,m+px(251),row2,px(52),px(25));
+        place(add,m,row3,px(101),px(27));
+        place(open,m+px(108),row3,px(84),px(27));
+        place(remove,m+px(199),row3,px(95),px(27));
+        place(feedback,m,footer-px(5),w-2*m-px(90),px(37));
+        place(close,w-m-px(82),footer,px(82),px(28));
+    }
+    bool action(UINT id,UINT notification) override {
+        if(id==ID_LIST_NAMES&&notification==LBN_SELCHANGE) { showEntries(); return true; }
+        if(id==ID_LIST_REFERENCES&&notification==LBN_SELCHANGE) { enableActions(); return true; }
+        if((id==ID_LIST_OPEN&&notification==BN_CLICKED)||(id==ID_LIST_REFERENCES&&notification==LBN_DBLCLK)) {
+            opening=selectedRef();
+            if(opening) finish(ID_LIST_OPEN);
+            else feedbackText(L"Pilih satu ayat dari daftar dulu.");
+            return true;
+        }
+        if(notification!=BN_CLICKED||(id!=ID_LIST_CREATE&&id!=ID_LIST_ADD&&id!=ID_LIST_REMOVE&&
+            id!=ID_LIST_RENAME&&id!=ID_LIST_DELETE&&id!=ID_LIST_UP&&id!=ID_LIST_DOWN)) return false;
+        if(id==ID_LIST_CREATE) {
+            const std::wstring proposed=trim(textOf(name,static_cast<int>(bible::verse_lists::max_name)));
+            if(proposed.empty()) { feedbackText(L"Isi nama daftar dulu."); SetFocus(name); return true; }
+            bible::verse_lists::Store copy;
+            if(!loadForEdit(copy)) return true;
+            if(!copy.add_collection(proposed)) {
+                feedbackText(L"Nama sudah ada, tidak valid, atau batas 24 daftar tercapai."); return true;
+            }
+            const std::wstring added=copy.collections.back().name;
+            if(save(copy,added,0,L"Daftar dibuat: "+added)) SetWindowTextW(name,L"");
+            return true;
+        }
+        const auto* selected=selectedList();
+        if(!selected) { feedbackText(L"Pilih atau buat daftar terlebih dahulu."); return true; }
+        const std::wstring title=selected->name;
+        if(id==ID_LIST_RENAME) {
+            const std::wstring proposed=trim(textOf(name,static_cast<int>(bible::verse_lists::max_name)));
+            if(proposed.empty()) { feedbackText(L"Isi nama baru untuk daftar yang dipilih."); SetFocus(name); return true; }
+            bible::verse_lists::Store copy;
+            if(!loadForEdit(copy)) return true;
+            if(!copy.rename_collection(title,proposed)) {
+                feedbackText(L"Nama baru sudah dipakai, tidak valid, atau daftar sudah berubah."); return true;
+            }
+            const auto* renamed=copy.find(proposed);
+            if(renamed) {
+                const std::wstring newName=renamed->name;
+                const int index=static_cast<int>(SendMessageW(refs,LB_GETCURSEL,0,0));
+                if(save(copy,newName,index,L"Nama daftar diubah: "+newName)) SetWindowTextW(name,L"");
+            }
+            return true;
+        }
+        if(id==ID_LIST_DELETE) {
+            const std::vector<Entry> snapshot=selected->entries;
+            const std::wstring message=L"Hapus daftar “"+title+L"” beserta "+std::to_wstring(snapshot.size())+
+                L" ayat yang tersimpan di dalam daftar ini?\r\n\r\nDaftar lain, teks Alkitab, catatan, dan penanda tidak diubah.";
+            if(MessageBoxW(dialog,message.c_str(),L"Hapus daftar ayat",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) return true;
+            bible::verse_lists::Store copy;
+            if(!loadForEdit(copy)) return true;
+            const auto* fresh=copy.find(title);
+            if(!fresh||fresh->entries.size()!=snapshot.size()||
+               !std::equal(snapshot.cbegin(),snapshot.cend(),fresh->entries.cbegin(),sameListEntry)) {
+                feedbackText(L"Daftar berubah sejak konfirmasi dibuka. Tidak ada data yang dihapus."); return true;
+            }
+            if(copy.remove_collection(title)) save(copy,L"",0,L"Daftar dihapus: "+title);
+            return true;
+        }
+        if(id==ID_LIST_ADD) {
+            if(!currentRef) { feedbackText(L"Buka ayat yang ingin ditambahkan di pembaca."); return true; }
+            bible::verse_lists::Store copy;
+            if(!loadForEdit(copy)) return true;
+            if(!copy.add_entry(title,*currentRef)) {
+                feedbackText(L"Ayat sudah ada, daftar berubah, atau batas 120 ayat tercapai."); return true;
+            }
+            const auto* updated=copy.find(title);
+            if(updated) save(copy,title,static_cast<int>(updated->entries.size())-1,L"Ayat ditambahkan: "+entryLabel(*currentRef));
+            return true;
+        }
+        const auto removing=selectedRef();
+        if(!removing) { feedbackText(L"Pilih ayat yang ingin dihapus dari daftar."); return true; }
+        if(id==ID_LIST_REMOVE) {
+            const std::wstring message=L"Hapus "+entryLabel(*removing)+L" dari daftar “"+title+L"”?";
+            if(MessageBoxW(dialog,message.c_str(),L"Hapus ayat dari daftar",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES) return true;
+        }
+        bible::verse_lists::Store copy;
+        if(!loadForEdit(copy)) return true;
+        const auto* fresh=copy.find(title);
+        if(!fresh) { feedbackText(L"Daftar sudah berubah. Buka ulang Daftar Ayat."); return true; }
+        const auto it=std::find_if(fresh->entries.cbegin(),fresh->entries.cend(),
+            [&](const Entry& other){return sameListEntry(*removing,other);});
+        if(it==fresh->entries.cend()) { feedbackText(L"Ayat sudah tidak ada di daftar ini."); return true; }
+        const size_t index=static_cast<size_t>(it-fresh->entries.cbegin());
+        if(id==ID_LIST_UP||id==ID_LIST_DOWN) {
+            const int moved=static_cast<int>(index)+(id==ID_LIST_UP?-1:1);
+            if(moved<0||moved>=static_cast<int>(fresh->entries.size())) {
+                feedbackText(L"Ayat sudah berada di batas daftar."); return true;
+            }
+            if(copy.move_entry(title,index,static_cast<size_t>(moved)))
+                save(copy,title,moved,L"Urutan ayat diperbarui.");
+            return true;
+        }
+        if(copy.remove_entry(title,index)) save(copy,title,static_cast<int>(index),L"Ayat dihapus dari daftar.");
+        return true;
+    }
+};
 
 class Reader {
 public:
@@ -429,7 +912,7 @@ private:
         dpi=windowDpi(window);
         bgBrush=CreateSolidBrush(shell); statusBrush=CreateSolidBrush(navy); paperBrush=CreateSolidBrush(paper);
         richModule=LoadLibraryExW(L"Msftedit.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
-        HMENU menu=CreateMenu(), file=CreatePopupMenu(), view=CreatePopupMenu(), help=CreatePopupMenu();
+        HMENU menu=CreateMenu(), file=CreatePopupMenu(), view=CreatePopupMenu(), bahan=CreatePopupMenu(), help=CreatePopupMenu();
         viewMenu=view;
         AppendMenuW(file,MF_STRING,ID_TOOLS+2,L"Salin ayat\tCtrl+C");
         AppendMenuW(file,MF_SEPARATOR,0,nullptr); AppendMenuW(file,MF_STRING,ID_QUIT,L"Keluar");
@@ -442,9 +925,13 @@ private:
         AppendMenuW(view,MF_STRING|MF_UNCHECKED,ID_READ_MODE,L"Mode Baca");
         AppendMenuW(view,MF_STRING,ID_TOOLS+5,L"Perkecil huruf");
         AppendMenuW(view,MF_STRING,ID_TOOLS+6,L"Perbesar huruf");
+        AppendMenuW(bahan,MF_STRING,ID_VERSE_NOTE,L"Catatan Ayat…");
+        AppendMenuW(bahan,MF_STRING,ID_VERSE_LISTS,L"Daftar Ayat…");
+        AppendMenuW(bahan,MF_STRING,ID_EDITION_COMPARE,L"Bandingkan Edisi…");
         AppendMenuW(help,MF_STRING,ID_ABOUT,L"Tentang & sumber teks");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(file),L"&Alkitab");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(view),L"&Tampilan");
+        AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(bahan),L"&Bahan");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(help),L"&Info");
         SetMenu(window,menu);
         tooltips=CreateWindowExW(WS_EX_TOPMOST,TOOLTIPS_CLASSW,nullptr,WS_POPUP|TTS_ALWAYSTIP|TTS_NOPREFIX,
@@ -728,7 +1215,7 @@ private:
             }
         }
     }
-    bool switchEdition(int choice,bool restore) {
+    bool switchEdition(int choice,bool restore,bible::Data* prepared=nullptr) {
         if(choice<0||choice>=static_cast<int>(available.size())) return false;
         const Edition* want=available[choice];
         if(want==active&&!restore) return true;
@@ -736,7 +1223,7 @@ private:
         const auto oldChapter=currentChapter();
         int chap=oldChapter?oldChapter->number:1, verse=at.verse, topVerse=firstVisibleVerse();
         bible::Data candidate;
-        try { candidate=bible::load(dataDir/want->file); }
+        try { candidate=prepared?std::move(*prepared):bible::load(dataDir/want->file); }
         catch(...) { candidate.verses.clear(); }
         if(candidate.verses.empty()||(!want->demo&&candidate.sample)) {
             if(active) {
@@ -1496,6 +1983,120 @@ private:
         Position p=history.back(); history.pop_back();
         jump(p.book,p.chapter,p.verse,0,false);
     }
+    const bible::Verse* currentExactVerse() const {
+        if(!active) return nullptr;
+        if(showingResults) {
+            const LRESULT n=SendMessageW(results,LB_GETCURSEL,0,0);
+            if(n<0||static_cast<size_t>(n)>=matches.size()) return nullptr;
+            const size_t id=matches[static_cast<size_t>(n)];
+            return id<data.verses.size()?&data.verses[id]:nullptr;
+        }
+        if(spans.empty()) return nullptr;
+        DWORD first=0,last=0;
+        SendMessageW(reader,EM_GETSEL,reinterpret_cast<WPARAM>(&first),reinterpret_cast<LPARAM>(&last));
+        const LONG pos=static_cast<LONG>(std::min(first,last));
+        auto it=std::upper_bound(spans.cbegin(),spans.cend(),pos,
+            [](LONG index,const Span& s){return index<s.start;});
+        if(it!=spans.cbegin()) --it;
+        return it->index<data.verses.size()?&data.verses[it->index]:nullptr;
+    }
+    static std::wstring shortVerseText(std::wstring_view text) {
+        size_t max=195;
+        if(text.size()<=max) return std::wstring(text);
+        if(text[max-1]>=0xd800&&text[max-1]<=0xdbff) --max;
+        return std::wstring(text.substr(0,max))+L"…";
+    }
+    void verseNote() {
+        const auto* verse=currentExactVerse();
+        if(!verse||!active) { setStatus(L"Pilih satu ayat untuk membuat catatan."); return; }
+        if(settings.empty()) { setStatus(L"Folder catatan lokal belum tersedia."); return; }
+        const auto file=settings.parent_path()/L"verse-notes.tsv";
+        const auto stored=bible::load_verse_notes(file);
+        if(stored.status!=bible::VerseNotesStatus::Ok) {
+            setStatus(noteProblem(stored.status)); return;
+        }
+        bible::VerseNoteKey key{active->label,bible::detail::book_key(verse->book),verse->chapter,verse->number};
+        std::optional<std::wstring> original;
+        for(const auto& entry:stored.entries) {
+            if(entry.key.edition==key.edition&&entry.key.book==key.book&&
+               entry.key.chapter==key.chapter&&entry.key.verse==key.verse) {
+                original=entry.text; break;
+            }
+        }
+        const std::wstring label=bible::reference(*verse)+L" · "+active->label;
+        VerseNoteDialog panel(instance,window,file,std::move(key),label,shortVerseText(verse->text),std::move(original));
+        const INT_PTR outcome=panel.run();
+        if(outcome==IDOK&&!panel.outcome.empty()) setStatus(panel.outcome);
+        else if(outcome==-1) setStatus(L"Jendela catatan tidak bisa dibuka.");
+    }
+    void openListReference(const bible::verse_lists::Entry& ref) {
+        const auto item=std::find_if(available.begin(),available.end(),
+            [&](const Edition* e){return ref.edition==e->label;});
+        if(item==available.end()) {
+            setStatus(L"Edisi "+ref.edition+L" belum terpasang. Bacaan tidak diubah."); return;
+        }
+        if(*item!=active) {
+            bible::Data candidate;
+            try { candidate=bible::load(dataDir/(*item)->file); }
+            catch(...) {}
+            if(candidate.verses.empty()||(!(*item)->demo&&candidate.sample)) {
+                setStatus(L"Data edisi "+ref.edition+L" tidak bisa dibuka. Bacaan tidak diubah."); return;
+            }
+            if(!bible::compare_verse(candidate,ref.book,ref.chapter,ref.verse)) {
+                setStatus(entryLabel(ref)+L" tidak tersedia. Bacaan tidak diubah."); return;
+            }
+            const auto index=static_cast<int>(item-available.begin());
+            if(!switchEdition(index,false,&candidate)) return;
+            SendMessageW(edition,CB_SETCURSEL,static_cast<WPARAM>(index),0);
+        }
+        const auto* found=bible::compare_verse(data,ref.book,ref.chapter,ref.verse);
+        if(!found) { setStatus(entryLabel(ref)+L" tidak tersedia. Bacaan tidak diubah."); return; }
+        const size_t id=static_cast<size_t>(found-data.verses.data());
+        if(id>=locations.size()) return;
+        const auto [b,c]=locations[id];
+        if(b<0||c<0) return;
+        jump(b,c,found->number);
+        focusIfUseful(reader);
+        setStatus(L"Dibuka dari Daftar Ayat: "+entryLabel(ref));
+    }
+    void verseLists() {
+        if(settings.empty()) { setStatus(L"Folder Daftar Ayat lokal belum tersedia."); return; }
+        std::optional<bible::verse_lists::Entry> current;
+        if(const auto* v=currentExactVerse();v&&active)
+            current=bible::verse_lists::Entry{active->label,v->book,v->chapter,v->number};
+        VerseListsDialog panel(instance,window,settings.parent_path()/L"verse-lists.tsv",std::move(current));
+        const auto outcome=panel.run();
+        if(outcome==-1) setStatus(L"Jendela Daftar Ayat tidak bisa dibuka.");
+        else if(panel.opening) openListReference(*panel.opening);
+        else if(!panel.outcome.empty()) setStatus(panel.outcome);
+    }
+    void compareEditions() {
+        const auto* v=currentExactVerse();
+        if(!v||!active||active->demo) { setStatus(L"Pilih ayat dari edisi Alkitab yang terpasang untuk dibandingkan."); return; }
+        const std::wstring reference=bible::reference(*v);
+        const size_t id=static_cast<size_t>(v-data.verses.data());
+        const bool oldTestament=id<locations.size()&&locations[id].first>=0&&!books[locations[id].first].newer;
+        std::wstring output=std::wstring(active->display)+L" · Sedang dibaca\r\n"+v->text;
+        for(const auto& e:editions) {
+            if(&e==active||e.demo) continue;
+            std::error_code ec;
+            const auto path=dataDir/e.file;
+            const bool installed=fs::exists(path,ec);
+            // The portable bundle supports AYT, AGS and WEB. An optional TL row only
+            // appears when the user's own TL data file is actually present.
+            if(std::wstring_view(e.label)==L"TL"&&!installed) continue;
+            output+=L"\r\n\r\n"; output+=e.display; output+=L"\r\n";
+            if(!installed&&!ec) { output+=L"Edisi ini belum terpasang."; continue; }
+            bible::Data editionData;
+            if(!ec) try { editionData=bible::load(path); } catch(...) {}
+            if(editionData.verses.empty()||editionData.sample) output+=L"Data edisi ini tidak bisa dibuka.";
+            else if(const auto* match=bible::compare_verse(editionData,v->book,v->chapter,v->number)) output+=match->text;
+            else if(oldTestament&&std::wstring_view(e.label)==L"AGS") output+=L"AGS hanya memuat Perjanjian Baru.";
+            else output+=L"Ayat ini tidak ada di edisi ini.";
+        }
+        EditionCompareDialog panel(instance,window,reference+L"\r\nRujukan sama dicocokkan berdasarkan kitab, pasal dan nomor ayat.",std::move(output));
+        if(panel.run()==-1) setStatus(L"Jendela Bandingkan Edisi tidak bisa dibuka.");
+    }
     void save() {
         if(settings.empty()||!active||!currentChapter()) return;
         std::error_code ec;
@@ -1573,6 +2174,9 @@ private:
             case ID_RECENT_MENU: recentMenu(); break;
             case ID_RECENT_CLEAR: clearRecent(); break;
             case ID_READ_MODE: if(notification==BN_CLICKED) setReadingMode(!readingOnly); break;
+            case ID_VERSE_NOTE: verseNote(); break;
+            case ID_VERSE_LISTS: verseLists(); break;
+            case ID_EDITION_COMPARE: compareEditions(); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;
         }

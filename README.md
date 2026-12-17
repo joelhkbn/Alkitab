@@ -20,3 +20,5 @@ Taruh satu atau beberapa file `ayt.tsv`, `ags.tsv`, atau `web.tsv` di folder `da
 Checklist uji Windows: [docs/qa-checklist.md](docs/qa-checklist.md). Contoh format cari dan rentang ayat: [panduan pencarian](docs/reference-examples.md).
 
 Setelah edisi disiapkan, jalankan `pwsh -NoProfile -File tests/run-qa.ps1` untuk rangkaian QA lokal. Tambahkan `-DemoOnly` untuk cek build sumber tanpa seluruh edisi.
+
+Lihat [data untuk menu Bahan](docs/data-fitur.md) dan [rencana Big QA](docs/big-qa.md).
