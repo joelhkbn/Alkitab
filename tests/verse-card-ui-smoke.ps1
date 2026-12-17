@@ -257,7 +257,7 @@ function Check-Size([IntPtr]$panel,[int]$w,[int]$h,[string]$label){
 function Open-Card($app){Open-Panel $app 1155 'Buat Kartu Ayat'}
 # Exercise the native Save dialog only when a new sample output directory was
 # explicitly supplied for this isolated run. Never writes to the real profile.
-function Save-CardSample($app,[IntPtr]$panel,[string]$path) {
+function Save-CardSample($app,[IntPtr]$panel,[string]$path,[int]$expectedWidth=1080,[int]$expectedHeight=1920) {
  if(Test-Path -LiteralPath $path){throw 'Cannot replace an existing QA image.'}
  $desktop.Post($panel,0x111,2175,(Control $panel 2175))
  $picker=[IntPtr]::Zero
@@ -292,9 +292,9 @@ function Save-CardSample($app,[IntPtr]$panel,[string]$path) {
  }
  $header=[IO.File]::ReadAllBytes($path)
  Check ($header.Length -gt 24 -and $header[0] -eq 137 -and $header[1] -eq 80 -and
-        (($header[16] -shl 24)+($header[17] -shl 16)+([int]$header[18] -shl 8)+$header[19]) -eq 1080 -and
-        (($header[20] -shl 24)+($header[21] -shl 16)+([int]$header[22] -shl 8)+$header[23]) -eq 1920 -and
-        (Card-Status $panel) -match 'Kartu ayat disimpan:') 'native Save PNG exports to the exact selected 1080x1920 destination'
+        (($header[16] -shl 24)+($header[17] -shl 16)+([int]$header[18] -shl 8)+$header[19]) -eq $expectedWidth -and
+        (($header[20] -shl 24)+($header[21] -shl 16)+([int]$header[22] -shl 8)+$header[23]) -eq $expectedHeight -and
+        (Card-Status $panel) -match 'Kartu ayat disimpan:') "native Save PNG exports to the selected $expectedWidth x $expectedHeight destination"
 }
 
 function Select-ReaderSpan($app,[string]$start,[string]$end=$start){
@@ -344,7 +344,7 @@ try {
  Select-Combo $panel 2171 3
  Click $panel 2174
  Check ((Export-Enabled $panel) -and $desktop.Text((Control $panel 2171)) -ceq 'Sketsa') 'Sketsa is reselectable'
- $themeNames=@('Kertas Lawas','Catatan Stabilo','Serif Editorial')
+ $themeNames=@('Kertas Lawas','Catatan Stabilo','Serif Editorial','Ilustrasi Hangat','Buku Spiral')
  for($theme=0;$theme -lt $themeNames.Count;$theme++){
   Select-Combo $panel 2171 ($theme+4)
   Check ((!(Export-Enabled $panel)) -and ($desktop.Text((Control $panel 2171)) -ceq $themeNames[$theme])) "select $($themeNames[$theme]) and invalidate stale image"
@@ -395,12 +395,18 @@ try {
   if(Test-Path -LiteralPath $samples){throw 'Choose a new directory for native save fixtures.'}
   [void][IO.Directory]::CreateDirectory($samples)
   Find-Passage $app 'Amsal 23:18'
-  foreach($t in 0..2){
+  $allThemes=@('Terang','Klasik','Malam','Sketsa')+$themeNames
+  foreach($t in 7,8,3,4,5,6,0,1,2){
    $panel=Open-Card $app
-   Select-Combo $panel 2171 ($t+4)
+   Select-Combo $panel 2171 $t
    Click $panel 2174
-   $unambiguous=($themeNames[$t].Replace(' ','-'))+'-Amsal-23-18-AYT-1080x1920.png'
-   Save-CardSample $app $panel (Join-Path $samples $unambiguous)
+   $prefix=($allThemes[$t].Replace(' ','-'))+'-Amsal-23-18-AYT-'
+   Save-CardSample $app $panel (Join-Path $samples ($prefix+'1080x1920.png'))
+   if($t -ge 7){
+    Select-Combo $panel 2170 0
+    Click $panel 2174
+    Save-CardSample $app $panel (Join-Path $samples ($prefix+'1920x1080.png')) 1920 1080
+   }
    Close-Panel $app $panel
   }
  }

@@ -68,7 +68,9 @@ Menu Bahan
 
 - Buat Kartu Ayat: sorot ayat di panel bacaan atau buka rujukan rentang,
   lalu pilih Bahan > Buat Kartu Ayat. Gaya awal Sketsa, rasio 9:16.
-  Pilihan baru: Kertas Lawas, Catatan Stabilo, dan Serif Editorial.
+  Pilihan lain: Kertas Lawas, Catatan Stabilo, Serif Editorial,
+  Ilustrasi Hangat, dan Buku Spiral. Kredit desain dan sumber ayat
+  tercantum terpisah di bagian bawah setiap gambar.
   Sapuan pada Catatan Stabilo memilih frasa ayat secara otomatis.
   Pilih rasio dan gaya lain bila perlu, tekan Perbarui pratinjau, periksa
   pratinjau, lalu pilih Simpan PNG. Judul perikop bukan bagian dari

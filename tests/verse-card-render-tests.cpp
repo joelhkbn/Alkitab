@@ -70,6 +70,7 @@ int main() {
     const struct { Theme theme; std::uint32_t edge; } paper[] = {
         {Theme::kertas_lawas,0xffdac0a1u}, {Theme::catatan_stabilo,0xfffaf1edu},
         {Theme::serif_editorial,0xfff7f4ebu},
+        {Theme::ilustrasi_hangat,0xfffff4e3u}, {Theme::buku_spiral,0xfffdfcf8u},
     };
     for (auto design : paper) {
         for (std::size_t i=0; i<presets.size(); ++i) {
@@ -120,6 +121,21 @@ int main() {
         }
         const auto denied=render_card(Card{{1080,1080},L"One verse only.",L"Contoh 1:1",L"DEMO"},design.theme);
         expect(denied.status==Result::ok && !denied.can_export(),"fresh style does not export demo");
+    }
+    // All published credits must leave space for the extra designer line.
+    for (const auto theme : {Theme::terang, Theme::klasik, Theme::malam, Theme::sketsa,
+                 Theme::kertas_lawas, Theme::catatan_stabilo, Theme::serif_editorial,
+                 Theme::ilustrasi_hangat, Theme::buku_spiral}) {
+        for (const auto edition : ids) {
+            for (auto dims : {Size{240,240},Size{240,1920},Size{1920,240}}) {
+                const Card brief{dims,L"Damai.",L"Uji 1:1",edition};
+                const auto result=render_card(brief,theme);
+                if (!result.can_export())
+                    std::wcerr<<L"Footer fit: "<<static_cast<int>(theme)<<L" "<<edition
+                              <<L" "<<dims.width<<L"x"<<dims.height<<L"\n";
+                expect(result.can_export(),"credit and short verse fit the minimum and extreme canvases");
+            }
+        }
     }
     const Card demo{{1080,1080},L"Sintetis saja untuk pratinjau.",L"Contoh 1:1",L"DEMO"};
     const auto demo_image=render_card(demo);

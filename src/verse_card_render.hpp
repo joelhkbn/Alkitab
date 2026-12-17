@@ -17,7 +17,8 @@ namespace Gdiplus { class Bitmap; }
 
 namespace bible::verse_card {
 
-enum class Theme { terang, klasik, malam, sketsa, kertas_lawas, catatan_stabilo, serif_editorial };
+enum class Theme { terang, klasik, malam, sketsa, kertas_lawas, catatan_stabilo, serif_editorial,
+                   ilustrasi_hangat, buku_spiral };
 enum class Result {
     ok,
     invalid_input,

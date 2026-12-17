@@ -2,6 +2,9 @@
 
 ## Preview Gaya Kartu
 
+- Tambah Ilustrasi Hangat dan Buku Spiral. Kredit desain tampil pada
+  baris sendiri, terpisah dari atribusi teks, di semua gaya kartu.
+
 - Tambah Kertas Lawas, Catatan Stabilo, dan Serif Editorial.
 - Sketsa tetap gaya awal dengan ukuran 9:16. Semua gaya bisa dipakai
   pada rasio bawaan dan ukuran khusus.

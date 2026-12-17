@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $clone=Join-Path $root ('build\clean-source-'+[Guid]::NewGuid().ToString('N'))
 $files=@('build-win.bat','BACA-DULU.txt','src\app.ico','src\app.rc','src\app.manifest','data\sample.tsv','data\NOTICES.txt')
-$files+=@(Get-ChildItem -LiteralPath (Join-Path $root 'src') -File | Where-Object {$_.Extension -in '.cpp','.h','.hpp'} | ForEach-Object {Join-Path 'src' $_.Name})
+$files+=@(Get-ChildItem -LiteralPath (Join-Path $root 'src') -File | Where-Object {$_.Extension -in '.cpp','.h','.hpp','.inl'} | ForEach-Object {Join-Path 'src' $_.Name})
 $outfiles=@('build\Alkitab-Klasik.exe','build\main.obj','build\verse_card_render.obj','build\app.res','build\BACA-DULU.txt','build\data\sample.tsv','build\data\NOTICES.txt')
 [void][IO.Directory]::CreateDirectory((Join-Path $clone 'src'))
 [void][IO.Directory]::CreateDirectory((Join-Path $clone 'data'))

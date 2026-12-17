@@ -72,6 +72,19 @@ Credit credit_for(std::wstring_view edition) {
     return {L"Edisi tanpa izin ekspor yang terverifikasi \u00b7 hanya pratinjau", false};
 }
 
+// The artwork credit and publisher attribution are separate lines. The
+// renderer measures both before laying out the verse, including small exports.
+std::wstring card_footer(const Credit& credit, std::wstring_view edition = {}) {
+    std::wstring footer = L"Desain kartu \u00a9 Joel Hukubun\n";
+    if (!edition.empty()) {
+        footer += edition;
+        footer += L" \u00b7 ";
+    }
+    const auto split = credit.text.find(L'\n');
+    if (split == std::wstring::npos) return footer + credit.text;
+    return footer + credit.text.substr(0, split) + L" \u00b7 " + credit.text.substr(split + 1);
+}
+
 struct FontSet {
     FontFamily named;
     const FontFamily* family;
@@ -221,10 +234,8 @@ Result render_sketch(Graphics& gfx, const Card& card, const Credit& credit,
     fmt.SetAlignment(StringAlignmentCenter);
     fmt.SetLineAlignment(StringAlignmentNear);
 
-    auto source = card.edition + L" \u00b7 " + credit.text;
-    const auto split = source.find(L'\n');
-    if (split != std::wstring::npos) source.replace(split, 1, L" \u00b7 ");
-    const RectF foot_area(w * .06f, 0, w * .88f, s * .19f);
+    const auto source = card_footer(credit, card.edition);
+    const RectF foot_area(w * .06f, 0, w * .88f, s * .245f);
     const auto foot = fit_text(gfx, source, ui.family, FontStyleRegular,
                                (std::max)(8.0f, s * .014f), s * .016f, foot_area, fmt);
     if (!foot) return Result::text_too_long;
@@ -439,12 +450,10 @@ Result render_paper_style(Graphics& gfx, const Card& card, const Credit& credit,
     fmt.SetLineAlignment(StringAlignmentNear);
     StringFormat centered(&fmt);
     centered.SetAlignment(StringAlignmentCenter);
-    std::wstring source = card.edition + L" \u00b7 " + credit.text;
-    const auto sep=source.find(L'\n');
-    if (sep != std::wstring::npos) source.replace(sep,1,L" \u00b7 ");
+    const auto source = card_footer(credit,card.edition);
     const auto foot = fit_text(gfx,source,ui.family,FontStyleRegular,
                               (std::max)(8.0f,s*.015f),s*.0195f,
-                              RectF(w*.06f,0,w*.88f,h*.19f),centered);
+                              RectF(w*.06f,0,w*.88f,s*.245f),centered);
     if (!foot) return Result::text_too_long;
     const float foot_y=h-s*.045f-foot->height;
 
@@ -507,6 +516,106 @@ Result render_paper_style(Graphics& gfx, const Card& card, const Credit& credit,
     return Result::ok;
 }
 
+#include "verse_card_warm_art.inl"
+
+// Each wire turns into two round holes in the unprinted left margin.
+bool draw_spiral(Graphics& gfx, float h, float s) {
+    const Color charcoal(46,44,43);
+    Pen wire(charcoal,(std::max)(1.3f,s*.0035f));
+    wire.SetLineJoin(LineJoinRound);
+    wire.SetStartCap(LineCapRound); wire.SetEndCap(LineCapRound);
+    SolidBrush metal(Color(86,82,78)), rim(Color(222,219,212));
+    const int count=(std::max)(4,static_cast<int>(std::round((h-s*.064f)/(s*.091f))));
+    const float pitch=(h-s*.064f)/static_cast<float>(count);
+    const float x=s*.047f, gap=pitch*.19f, bend=s*.008f;
+    for(int i=0;i<count;++i) {
+        const float y=s*.032f+(static_cast<float>(i)+.5f)*pitch;
+        for (const auto yy : {y-gap,y+gap}) {
+            if (gfx.FillEllipse(&rim,x-s*.007f,yy-s*.007f,s*.014f,s*.014f)!=Ok ||
+                gfx.FillEllipse(&metal,x-s*.005f,yy-s*.005f,s*.010f,s*.010f)!=Ok)
+                return false;
+        }
+        GraphicsPath path;
+        const float left=s*.005f;
+        path.AddLine(x,y-gap,left+bend,y-gap);
+        path.AddBezier(left+bend,y-gap,left,y-gap,left,y-gap+bend*.4f,left,y-gap+bend);
+        path.AddLine(left,y-gap+bend,left,y+gap-bend);
+        path.AddBezier(left,y+gap-bend,left,y+gap-bend*.4f,left,y+gap,left+bend,y+gap);
+        path.AddLine(left+bend,y+gap,x,y+gap);
+        if (gfx.DrawPath(&wire,&path)!=Ok) return false;
+    }
+    return true;
+}
+
+Result render_illustrated(Graphics& gfx,const Card& card,const Credit& credit,
+                          bool warm,float w,float h,float s,float& font_size) {
+    const Color background=warm?Color(255,244,227):Color(253,252,248);
+    const Color ink=warm?Color(66,42,41):Color(37,37,36);
+    const Color muted=warm?Color(115,84,77):Color(97,96,91);
+    const Color citation=warm?Color(126,64,64):ink;
+    const float binding=warm?0.0f:s*.068f;
+    const float page=w-binding;
+    const float center=binding+page*.5f;
+    FontSet body(warm?L"Georgia":L"Segoe UI",warm), ui(L"Segoe UI",false);
+    const int font_style=warm?FontStyleRegular:FontStyleItalic;
+    StringFormat fmt(StringFormat::GenericDefault());
+    fmt.SetFormatFlags(StringFormatFlagsLineLimit);
+    fmt.SetTrimming(StringTrimmingNone);
+    fmt.SetAlignment(StringAlignmentCenter);
+    fmt.SetLineAlignment(StringAlignmentNear);
+    const auto source=card_footer(credit,card.edition);
+    const RectF foot_box(binding+.046f*page,0,.908f*page,s*.245f);
+    const auto foot=fit_text(gfx,source,ui.family,FontStyleRegular,
+                             (std::max)(8.0f,s*.015f),s*.018f,foot_box,fmt);
+    if (!foot) return Result::text_too_long;
+    const float foot_y=h-s*.045f-foot->height;
+    const float room=foot_y-s*.092f;
+    const bool row=warm && w>=h*.98f;
+    const float normal=(std::min)(w*.9f,s*(row?1.78f:1.55f));
+    const float preferred_art=warm?(row?(std::min)(s*.689f,normal*.422f):
+                    (std::min)(s*.69f,room*.54f)):0;
+    const float minimum=(std::max)(15.0f,s*.026f);
+    const float preferred=s*(warm?.057f:.050f);
+    for (const float scale : {1.0f,.68f,.40f,0.0f}) {
+        // Compress the illustration first when a longer passage needs room.
+        const float side=preferred_art*scale;
+        const float art_gap=side>0?s*(row?.048f:.044f):0;
+        const float taken=side+art_gap;
+        const float total_width=scale<1.0f?page*.90f:(warm?normal:(std::min)(page*.765f,s*1.48f));
+        const float box_width=total_width-(row?taken:0);
+        const float x=center-total_width*.5f+(row?taken:0);
+        const float gap=scale<.5f?s*.024f:s*.038f;
+        const auto ref=fit_text(gfx,card.reference,body.family,font_style,
+                       (std::max)(9.0f,s*.020f),s*(warm?.041f:.037f),
+                       RectF(x,0,box_width,room*.19f),fmt);
+        if (!ref) continue;
+        const float available=room-(row?0:taken)-gap-ref->height;
+        const float target_min=warm && scale>.75f?(std::max)(minimum,s*.036f):minimum;
+        const auto verse=fit_text(gfx,card.verse,body.family,font_style,
+                                  target_min,preferred,RectF(x,0,box_width,available),fmt);
+        if (!verse) continue;
+        const float text_height=verse->height+gap+ref->height;
+        const float block=row?(std::max)(side,text_height):(taken+text_height);
+        const float top=(std::min)((h-block)*.5f,foot_y-s*.052f-block);
+        if (top<s*.035f) continue;
+        const float y=top+(row?(block-text_height)*.5f:taken);
+        if (gfx.Clear(background)!=Ok ||
+            (!warm && !draw_spiral(gfx,h,s)) ||
+            (side>0 && !draw_warm_pair(gfx,row?center-total_width*.5f:center-side*.5f,
+                                        row?top+(block-side)*.5f:top,side)) ||
+            !draw_text(gfx,card.verse,body.family,font_style,*verse,
+                       RectF(x,y,box_width,available),fmt,ink) ||
+            !draw_text(gfx,card.reference,body.family,font_style,*ref,
+                       RectF(x,y+verse->height+gap,box_width,room*.19f),fmt,citation) ||
+            !draw_text(gfx,source,ui.family,FontStyleRegular,*foot,
+                       RectF(foot_box.X,foot_y,foot_box.Width,foot_box.Height),fmt,muted))
+            return Result::draw_failed;
+        font_size=verse->size;
+        return Result::ok;
+    }
+    return Result::text_too_long;
+}
+
 bool png_path(const std::filesystem::path& path) {
     auto ext = path.extension().wstring();
     for (auto& ch : ext) if (ch >= L'A' && ch <= L'Z') ch = static_cast<wchar_t>(ch + 32);
@@ -563,6 +672,14 @@ Rendered render_card(const Card& card, Theme theme) {
         const float h = static_cast<float>(card.size.height);
         const auto s = (std::min)(w, h);
         const auto credit = credit_for(card.edition);
+        if (theme == Theme::ilustrasi_hangat || theme == Theme::buku_spiral) {
+            out.status = render_illustrated(gfx,card,credit,theme==Theme::ilustrasi_hangat,w,h,s,out.fit_font);
+            if (out.status != Result::ok) return out;
+            gfx.Flush(FlushIntentionSync);
+            out.export_allowed_ = credit.approved;
+            out.image_ = std::move(image);
+            return out;
+        }
         if (theme == Theme::sketsa) {
             out.status = render_sketch(gfx, card, credit, w, h, s, out.fit_font);
             if (out.status != Result::ok) return out;
@@ -584,9 +701,7 @@ Rendered render_card(const Card& card, Theme theme) {
         const auto p = palette(theme);
         const auto inset = w * .113f;
         const auto span = w - 2.0f * inset;
-        const RectF verse_box(inset, h * .177f, span, h * .483f);
-        const RectF ref_box(inset, h * .704f, span, h * .098f);
-        const RectF credit_box(inset, h * .817f, span, h * .117f);
+        const auto source = card_footer(credit);
         const std::wstring reference = card.reference + L" \u00b7 " + card.edition;
         FontSet copy(theme == Theme::klasik ? L"Cambria" : L"Georgia", true);
         FontSet ui(L"Segoe UI", false);
@@ -596,14 +711,25 @@ Rendered render_card(const Card& card, Theme theme) {
         format.SetAlignment(p.centered ? StringAlignmentCenter : StringAlignmentNear);
         format.SetLineAlignment(StringAlignmentNear);
 
+        // Keep the original composition where possible. On very small custom
+        // canvases lift the rule and citation instead of clipping a wrapped
+        // notice. The lower-right Klasik rule must never cross the credit.
+        const auto foot = fit_text(gfx, source, ui.family, FontStyleRegular,
+                                   (std::max)(8.0f, s * .016f), s * .022f,
+                                   RectF(inset, 0, span, h * .26f), format);
+        if (!foot) { out.status = Result::text_too_long; return out; }
+        const float floor_y = h * (theme == Theme::klasik ? .88f : .936f);
+        const float credit_y = (std::min)(h * .817f, floor_y - foot->height);
+        const float lift = h * .817f - credit_y;
+        const RectF credit_box(inset, credit_y, span, h * .26f);
+        const RectF verse_box(inset, h * .177f, span, h * .483f - lift);
+        const RectF ref_box(inset, h * .704f - lift, span, h * .098f);
         const auto verse = fit_text(gfx, card.verse, copy.family, FontStyleRegular,
                                    (std::max)(15.0f, s * .027f),
                                    s * (w > 1.25f * h ? .085f : .073f), verse_box, format);
         const auto ref = fit_text(gfx, reference, ui.family, FontStyleBold,
                                  (std::max)(10.0f, s * .021f), s * .043f, ref_box, format);
-        const auto foot = fit_text(gfx, credit.text, ui.family, FontStyleRegular,
-                                  (std::max)(8.0f, s * .016f), s * .022f, credit_box, format);
-        if (!verse || !ref || !foot) {
+        if (!verse || !ref) {
             out.status = Result::text_too_long;
             return out;
         }
@@ -612,7 +738,7 @@ Rendered render_card(const Card& card, Theme theme) {
         const float gap = (std::max)(0.0f, (verse_box.Height - verse->height) * .5f);
         centered_text.Y += gap;
         centered_text.Height -= gap;
-        const float divider = h * .684f;
+        const float divider = h * .684f - lift;
         const float rule = (std::min)(s * .19f, span);
         const float rule_x = p.centered ? (w - rule) * .5f : inset;
         Pen tiny(p.edge, (std::max)(1.0f, s * .0013f));
@@ -621,7 +747,7 @@ Rendered render_card(const Card& card, Theme theme) {
                        centered_text, format, p.body) ||
             gfx.DrawLine(&tiny, rule_x, divider, rule_x + rule, divider) != Ok ||
             !draw_text(gfx, reference, ui.family, FontStyleBold, *ref, ref_box, format, p.body) ||
-            !draw_text(gfx, credit.text, ui.family, FontStyleRegular, *foot, credit_box, format, p.muted)) {
+            !draw_text(gfx, source, ui.family, FontStyleRegular, *foot, credit_box, format, p.muted)) {
             out.status = Result::draw_failed;
             return out;
         }

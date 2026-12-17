@@ -41,7 +41,9 @@ biru gelap polos, teks serif rata tengah, salib dan gambar Alkitab dari
 goresan vektor. Gaya Terang, Klasik, dan Malam tetap tersedia.
 Pilihan tambahan: Kertas Lawas (mesin tik dan lipatan kertas),
 Catatan Stabilo (satu frasa asli diberi sapuan warna, dipilih otomatis),
-dan Serif Editorial (teks rata kiri di bidang gading).
+Serif Editorial (teks rata kiri di bidang gading), Ilustrasi Hangat
+(sepasang kelinci), dan Buku Spiral (kertas putih berjilid kawat).
+Kaki kartu memisahkan nama desainer dari atribusi terjemahan.
 Pilih ukuran 16:9, 9:16, 1:1, 3:4, 4:3,
 4:5, dan rasio/ukuran kustom. Kartu memuat teks ayat dan atribusi edisi,
 bukan judul perikop. Edisi DEMO tidak bisa diekspor. Jalankan

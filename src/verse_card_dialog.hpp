@@ -19,7 +19,8 @@ private:
     static constexpr ThemeChoice themeChoices[] = {
         {Theme::terang,L"Terang"}, {Theme::klasik,L"Klasik"}, {Theme::malam,L"Malam"},
         {Theme::sketsa,L"Sketsa"}, {Theme::kertas_lawas,L"Kertas Lawas"},
-        {Theme::catatan_stabilo,L"Catatan Stabilo"}, {Theme::serif_editorial,L"Serif Editorial"}
+        {Theme::catatan_stabilo,L"Catatan Stabilo"}, {Theme::serif_editorial,L"Serif Editorial"},
+        {Theme::ilustrasi_hangat,L"Ilustrasi Hangat"}, {Theme::buku_spiral,L"Buku Spiral"}
     };
     static constexpr int defaultThemeIndex=3;
     static constexpr size_t presetCount=bible::verse_card::presets.size();
@@ -229,7 +230,7 @@ private:
         place(ratioLabel,panelX,sectionY,optionsW,px(18));
         place(ratio,panelX,yRatio,optionsW,px(175));
         place(styleLabel,styleX,yStyle-px(18),optionsW,px(18));
-        place(style,styleX,yStyle,optionsW,px(190));
+        place(style,styleX,yStyle,optionsW,px(238));
         place(widthLabel,panelX,yCustom,pairW,px(18));
         place(widthBox,panelX,yCustom+px(18),pairW,px(24));
         place(heightLabel,panelX+pairW+gap,yCustom,pairW,px(18));
