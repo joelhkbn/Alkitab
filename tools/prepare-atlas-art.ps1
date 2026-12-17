@@ -3,7 +3,8 @@ param(
  [Parameter(Mandatory=$true)][string]$ReviewJson,
  [Parameter(Mandatory=$true)][string]$OutputFolder,
  [ValidateRange(65,92)][int]$Quality=86,
- [switch]$Gallery
+ [switch]$Gallery,
+ [switch]$Parables
 )
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'atlas-art-tools.ps1')
@@ -14,11 +15,11 @@ $dest=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($O
 if(Test-Path -LiteralPath $dest){throw "Output already exists: $dest. Choose a new folder."}
 $destParent=Split-Path -Parent $dest
 if(!(Test-Path -LiteralPath $destParent -PathType Container)){throw 'Create the output parent first.'}
-$model=if($Gallery){Get-AtlasGalleryModel}else{Get-AtlasArtModel}
+$model=if($Parables){Get-ParableArtModel}elseif($Gallery){Get-AtlasGalleryModel}else{Get-AtlasArtModel}
 $manifest=if($Gallery){'gallery.tsv'}else{'manifest.tsv'}
 $approved=[Collections.Generic.List[string]]::new()
 $rows=[Collections.Generic.List[string]]::new()
-$rows.Add($(if($Gallery){'alkitab-atlas-gallery-v1'}else{'alkitab-atlas-gpt-image-v1'}))
+$rows.Add($(if($Parables){'alkitab-parables-art-v1'}elseif($Gallery){'alkitab-atlas-gallery-v1'}else{'alkitab-atlas-gpt-image-v1'}))
 $ids=[Collections.Generic.HashSet[string]]::new()
 $hashes=[Collections.Generic.HashSet[string]]::new()
 $provenance=[Collections.Generic.List[object]]::new()
@@ -89,7 +90,7 @@ try{
  $utf8=[Text.UTF8Encoding]::new($false)
  [IO.File]::WriteAllLines((Join-Path $tmp $manifest),$rows,$utf8)
  [IO.File]::WriteAllText((Join-Path $tmp 'provenance.json'),((@{schema=1;entries=$provenance.ToArray()}|ConvertTo-Json -Depth 6)+[Environment]::NewLine),$utf8)
- if(@(Read-AtlasArtPack $tmp -Gallery:$Gallery).Count -ne $approved.Count){throw 'Prepared atlas image pack verification failed.'}
+ if(@(Read-AtlasArtPack $tmp -Gallery:$Gallery -Parables:$Parables).Count -ne $approved.Count){throw 'Prepared atlas image pack verification failed.'}
  [IO.Directory]::Move($tmp,$dest)
  $success=$true
  "Prepared and verified $($approved.Count)/$($model.Count) JPEGs in $dest."

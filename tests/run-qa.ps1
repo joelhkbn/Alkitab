@@ -14,6 +14,7 @@ try {
   Run 'Build Windows' {& .\build-win.bat}
   Run 'Startup guide' {& $shell -NoProfile -File .\tests\startup-guide-smoke.ps1}
   Run 'Native parable collection' {& $shell -NoProfile -File .\tests\parables-smoke.ps1}
+  Run 'Study library and reader context' {& $shell -NoProfile -File .\tests\study-library-smoke.ps1}
   Run 'Historical atlas' {& $shell -NoProfile -File .\tests\atlas-smoke.ps1}
   Run 'Atlas story popups' {& $shell -NoProfile -File .\tests\atlas-context-smoke.ps1}
   $galleryManifest=Join-Path $root 'build\data\atlas-context\gallery.tsv'

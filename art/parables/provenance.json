@@ -1,0 +1,173 @@
+{
+  "entries": [
+    {
+      "id": "anak-hilang",
+      "scene": "Ayah dan Dua Anak",
+      "reference": "Lukas 15:11-32",
+      "source": "GPT Image built-in, parables sheet A, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-A.png",
+      "sourceCrop": [
+        6,
+        365,
+        712,
+        356
+      ],
+      "outputSHA256": "6837EBBFD1239DE7E0BF171B30B4C9388BFEAFCE484C90424B5659BC89E64F50"
+    },
+    {
+      "id": "biji-sesawi",
+      "scene": "Biji Sesawi",
+      "reference": "Matius 13:31-32",
+      "source": "GPT Image built-in, parables sheet B, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-B.png",
+      "sourceCrop": [
+        6,
+        727,
+        712,
+        356
+      ],
+      "outputSHA256": "2999445D2E4EFA408292D9769BF875CC191E92EEFF9E4E8F60AE6593FC076304"
+    },
+    {
+      "id": "dirham-hilang",
+      "scene": "Dirham yang Hilang",
+      "reference": "Lukas 15:8-10",
+      "source": "GPT Image built-in, parables sheet B, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-B.png",
+      "sourceCrop": [
+        6,
+        3,
+        712,
+        356
+      ],
+      "outputSHA256": "23DA960D35D9388B71BC8D8BDF39DAA633B6A53D1C3A4D790EE42B9D7FDCA423"
+    },
+    {
+      "id": "domba-hilang",
+      "scene": "Domba yang Hilang",
+      "reference": "Lukas 15:3-7",
+      "source": "GPT Image built-in, parables sheet A, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-A.png",
+      "sourceCrop": [
+        730,
+        365,
+        712,
+        356
+      ],
+      "outputSHA256": "F4FD2D7A98FFBAE9FBCD3665178C141C8C422A6B63B7FA759F8367F1EF23FF42"
+    },
+    {
+      "id": "farisi-pemungut-cukai",
+      "scene": "Orang Farisi dan Pemungut Cukai",
+      "reference": "Lukas 18:9-14",
+      "source": "GPT Image built-in, parables sheet B, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-B.png",
+      "sourceCrop": [
+        730,
+        3,
+        712,
+        356
+      ],
+      "outputSHA256": "64652A2138CF5D9FF03F68D99EAE7B2197375FC02A0A20B3242C1650322B1C36"
+    },
+    {
+      "id": "harta-terpendam",
+      "scene": "Harta Terpendam",
+      "reference": "Matius 13:44",
+      "source": "GPT Image built-in, parables sheet A, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-A.png",
+      "sourceCrop": [
+        730,
+        727,
+        712,
+        356
+      ],
+      "outputSHA256": "7E8FE2ED4CF10FAD3F7436A43C41C10B72738FB5E37ED06998329356ECBCB529"
+    },
+    {
+      "id": "janda-hakim",
+      "scene": "Janda dan Hakim yang Tidak Adil",
+      "reference": "Lukas 18:1-8",
+      "source": "GPT Image built-in, parables sheet B, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-B.png",
+      "sourceCrop": [
+        730,
+        365,
+        712,
+        356
+      ],
+      "outputSHA256": "994FC12091DEB67375D8D726F4D3A62E7E5BF0308CC49DD0C994D8FC3FA6F207"
+    },
+    {
+      "id": "orang-samaria",
+      "scene": "Orang Samaria yang Baik",
+      "reference": "Lukas 10:25-37",
+      "source": "GPT Image built-in, parables sheet A, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-A.png",
+      "sourceCrop": [
+        6,
+        3,
+        712,
+        356
+      ],
+      "outputSHA256": "73D4FF9FB72E301A8548B853B98D707DC6F6060F2BA2ABF21903B166C871F520"
+    },
+    {
+      "id": "pelita",
+      "scene": "Pelita di Atas Kaki Pelita",
+      "reference": "Markus 4:21-25",
+      "source": "GPT Image built-in, parables sheet B, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-B.png",
+      "sourceCrop": [
+        730,
+        727,
+        712,
+        356
+      ],
+      "outputSHA256": "4978B72DF7CE6A4B5EBE2EE18EEE144FDEFAEF8A6AB0AE738802DB86082D5070"
+    },
+    {
+      "id": "penabur",
+      "scene": "Penabur",
+      "reference": "Matius 13:1-23",
+      "source": "GPT Image built-in, parables sheet A, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-A.png",
+      "sourceCrop": [
+        730,
+        3,
+        712,
+        356
+      ],
+      "outputSHA256": "DA7444CE73B82D0F1F2DE7D17F0E0EADAE4C96EC30644E10AC9D57D20DF3DAFE"
+    },
+    {
+      "id": "rumah-batu-pasir",
+      "scene": "Rumah di Atas Batu dan Pasir",
+      "reference": "Matius 7:24-27",
+      "source": "GPT Image built-in, parables sheet A, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-A.png",
+      "sourceCrop": [
+        6,
+        727,
+        712,
+        356
+      ],
+      "outputSHA256": "3003387F37BA2A1597C127EAC842244B55A7B89063562D191FD6541640622881"
+    },
+    {
+      "id": "sepuluh-gadis-pelita",
+      "scene": "Sepuluh gadis dan pelita",
+      "reference": "Matius 25:1-13",
+      "source": "GPT Image built-in, parables sheet B, 2026-12-17",
+      "sourceFile": "Alkitab-GPT-Parables-Sheet-B.png",
+      "sourceCrop": [
+        6,
+        365,
+        712,
+        356
+      ],
+      "outputSHA256": "2A4F7C0AF3628DE6D3BE2FB8885DAD559EB91B93A1C6ADAAFD6AE0A65CC37BF3"
+    }
+  ],
+  "schema": 1
+}

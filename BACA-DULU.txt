@@ -6,6 +6,11 @@ Cari dan saring 41 bahan studi berdasarkan Injil atau tema. Konteks
 historis, eksegesis, dan hermeneutika dibedakan. Buka ayat mengikuti
 rujukan terpilih; Tutup tidak memindah posisi baca. Bisa dibaca offline.
 
+Kamus dan Tafsiran: buka menu Bahan untuk pencarian umum, atau klik
+kanan kata/ayat di pembaca, lalu pilih Definisi / Tafsiran ayat ini.
+Kumpulan awal berisi 52 istilah, 38 catatan, dan 12 ilustrasi pilihan
+di Perumpamaan. Tidak semua istilah atau ayat memiliki entri.
+
 Peta Alkitab: Bahan > Peta Alkitab (Ctrl+Shift+M). Pilih zaman, klik
 titik atau label di peta untuk melihat ilustrasi, kisah dan rujukannya.
 Dari daftar, pilih nama lalu klik Ilustrasi (Alt+I). Pilih Buka ayat

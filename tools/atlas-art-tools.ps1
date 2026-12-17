@@ -31,13 +31,29 @@ function Get-AtlasGalleryModel {
  $result
 }
 
-function Read-AtlasArtPack([string]$Folder,[switch]$Gallery) {
+function Get-ParableArtModel {
+ $result=[ordered]@{}
+ $src=Join-Path (Split-Path -Parent $PSScriptRoot) 'src'
+ foreach($file in (Get-ChildItem -LiteralPath $src -Filter 'parables_data_*.inl' -File)){
+  foreach($line in [IO.File]::ReadLines($file.FullName,[Text.Encoding]::UTF8)){
+   if($line -notmatch '^\s*\{L"(?<id>[a-z0-9-]+)",L"(?<title>[^"]+)",L"(?<ref>[^"]+)",'){continue}
+   $id=$Matches.id
+   if($result.Contains($id)){throw "Duplicate parable art entry $id."}
+   $result[$id]=[pscustomobject]@{Place=$Matches.title;Ref=$Matches.ref}
+  }
+ }
+ if($result.Count -lt 30){throw 'Parable art model failed to parse.'}
+ $result
+}
+
+function Read-AtlasArtPack([string]$Folder,[switch]$Gallery,[switch]$Parables) {
  $manifest='manifest.tsv';$header='alkitab-atlas-gpt-image-v1'
  if($Gallery){$manifest='gallery.tsv';$header='alkitab-atlas-gallery-v1'}
+ if($Parables){$header='alkitab-parables-art-v1'}
  $path=Join-Path $Folder $manifest
  if(!(Test-Path -LiteralPath $path -PathType Leaf)){return}
  if((Get-Item -LiteralPath $path).Length -gt 65536){throw 'Oversized atlas image pack list.'}
- $model=if($Gallery){Get-AtlasGalleryModel}else{Get-AtlasArtModel}
+ $model=if($Parables){Get-ParableArtModel}elseif($Gallery){Get-AtlasGalleryModel}else{Get-AtlasArtModel}
  $expected=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
  $hashes=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
  $entries=[Collections.Generic.List[string]]::new()

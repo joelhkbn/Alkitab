@@ -171,7 +171,6 @@ public:
     ~RasterScene() {clear();}
     bool load(const RasterStore& store,int era,int site) {return loadBytes(store.jpeg(era,site));}
     bool load(const RasterStore& store,const GalleryScene& scene) {return loadBytes(store.jpeg(scene));}
-private:
     bool loadBytes(const std::string& input) {
         clear();
         if(input.empty()||CreateStreamOnHGlobal(nullptr,TRUE,&stream)!=S_OK) return false;

@@ -33,4 +33,8 @@ if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\parables-model-tests.obj" /Fe"build\parables-model-tests.exe" "tests\parables-model-tests.cpp"
 if errorlevel 1 exit /b 1
 build\parables-model-tests.exe
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\bible-study-tests.obj" /Fe"build\bible-study-tests.exe" "tests\bible-study-tests.cpp"
+if errorlevel 1 exit /b 1
+build\bible-study-tests.exe
 exit /b %ERRORLEVEL%

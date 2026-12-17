@@ -1,7 +1,7 @@
 #pragma once
 // Native study window, included after ReadingDialog.
 class ParablesDialog final : public ReadingDialog {
-    enum : UINT { SEARCH=2360,GOSPEL,THEME,ITEMS,TITLE,HISTORY,EXEGESIS,APPLICATION,REFS,COUNT,STATUS,RESET,PREV,NEXT,SOURCE };
+    enum : UINT { SEARCH=2360,GOSPEL,THEME,ITEMS,TITLE,HISTORY,EXEGESIS,APPLICATION,REFS,COUNT,STATUS,RESET,PREV,NEXT,SOURCE,IMAGE,IMAGECAPTION };
     const bible::Data& data;
     std::wstring edition;
     size_t remembered;
@@ -11,12 +11,16 @@ class ParablesDialog final : public ReadingDialog {
     std::vector<std::wstring_view> refs;
     HWND intro=nullptr,search=nullptr,gospel=nullptr,theme=nullptr,reset=nullptr,items=nullptr,count=nullptr,
          title=nullptr,refLabel=nullptr,ref=nullptr,status=nullptr,prev=nullptr,next=nullptr,open=nullptr,close=nullptr,source=nullptr;
-    std::array<HWND,3> captions{},panes{};
+    HWND notes=nullptr,image=nullptr,imageCaption=nullptr;
+    atlas::GraphicsSession graphics;
+    parables::Illustrations illustrations;
+    atlasart::RasterScene pictures;
+    bool richNotes=false,showImage=false;
     HFONT headline=nullptr;
     UINT headlineDpi=0;
     bool built=false;
-    int minimumWidth() const override {return 580;}
-    int minimumHeight() const override {return 460;}
+    int minimumWidth() const override {return 630;}
+    int minimumHeight() const override {return 500;}
     int listIndex() const {return static_cast<int>(SendMessageW(items,LB_GETCURSEL,0,0));}
     size_t index() const {
         const int i=listIndex();
@@ -43,19 +47,69 @@ class ParablesDialog final : public ReadingDialog {
             index()==parables::count?std::wstring{}:L"Rujukan ini tidak tersedia di edisi "+edition+L". Catatan tetap bisa dibaca.";
         SetWindowTextW(status,text.c_str());
     }
+    void fillNotes(const parables::Entry* entry) {
+        std::wstring text;
+        if(!entry) text=L"Coba kata yang lebih pendek atau kosongkan filter.";
+        std::vector<std::pair<LONG,LONG>> headings;
+        auto section=[&](const wchar_t* name,const wchar_t* copy) {
+            if(!text.empty()) text+=richNotes?L"\r\r":L"\r\n\r\n";
+            const LONG pos=static_cast<LONG>(text.size());
+            text+=name;headings.emplace_back(pos,static_cast<LONG>(text.size()));
+            text+=richNotes?L"\r":L"\r\n";
+            text+=copy;
+        };
+        if(entry) {
+            section(L"Konteks historis",entry->history);
+            section(L"Eksegesis",entry->exegesis);
+            section(L"Hermeneutika",entry->application);
+        }
+        SetWindowTextW(notes,text.c_str());
+        if(richNotes) {
+            SendMessageW(notes,EM_SETSEL,0,-1);
+            CHARFORMAT2W cf{};cf.cbSize=sizeof(cf);cf.dwMask=CFM_BOLD|CFM_COLOR|CFM_SIZE;
+            cf.dwEffects=0;cf.crTextColor=RGB(32,42,57);cf.yHeight=220;
+            SendMessageW(notes,EM_SETCHARFORMAT,SCF_SELECTION,reinterpret_cast<LPARAM>(&cf));
+            PARAFORMAT2 pf{};pf.cbSize=sizeof(pf);pf.dwMask=PFM_LINESPACING;
+            pf.bLineSpacingRule=5;pf.dyLineSpacing=24;
+            SendMessageW(notes,EM_SETPARAFORMAT,0,reinterpret_cast<LPARAM>(&pf));
+            cf.dwEffects=CFE_BOLD;cf.crTextColor=RGB(19,63,111);cf.yHeight=232;
+            for(auto [low,high]:headings) {
+                SendMessageW(notes,EM_SETSEL,low,high);
+                SendMessageW(notes,EM_SETCHARFORMAT,SCF_SELECTION,reinterpret_cast<LPARAM>(&cf));
+            }
+        }
+        SendMessageW(notes,EM_SETSEL,0,0);SendMessageW(notes,EM_SCROLLCARET,0,0);
+    }
+    void paintImage(HDC dc) {
+        RECT r{};GetClientRect(image,&r);
+        if(!dc||r.right<=0||r.bottom<=0) return;
+        if(!showImage||!pictures.paint(dc,r.right,r.bottom)) FillRect(dc,&r,GetSysColorBrush(COLOR_WINDOW));
+    }
+    static LRESULT CALLBACK imageProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR refData) {
+        auto& self=*reinterpret_cast<ParablesDialog*>(refData);
+        switch(msg) {
+        case WM_ERASEBKGND:return 1;
+        case WM_PAINT:{
+            PAINTSTRUCT p{};auto dc=BeginPaint(h,&p);self.paintImage(dc);EndPaint(h,&p);return 0;
+        }
+        case WM_PRINT:case WM_PRINTCLIENT:self.paintImage(reinterpret_cast<HDC>(w));return 0;
+        case WM_NCDESTROY:RemoveWindowSubclass(h,imageProc,id);break;
+        }
+        return DefSubclassProc(h,msg,w,l);
+    }
     void showSelection() {
         const auto i=index();
         const bool found=i<parables::count;
         if(found) remembered=i;
         const auto* e=found?&parables::entries[i]:nullptr;
         SetWindowTextW(title,e?e->title:L"Tidak ada hasil");
-        const std::array<const wchar_t*,3> notes{
-            e?e->history:L"Coba kata yang lebih pendek atau kosongkan filter.",
-            e?e->exegesis:L"",e?e->application:L""};
-        for(size_t j=0;j<panes.size();++j) {
-            SetWindowTextW(panes[j],windowsLines(notes[j]).c_str());
-            SendMessageW(panes[j],EM_SETSEL,0,0);SendMessageW(panes[j],EM_SCROLLCARET,0,0);
-        }
+        fillNotes(e);
+        showImage=graphics.token&&e&&pictures.loadBytes(illustrations.jpeg(*e));
+        SetWindowTextW(image,showImage?(std::wstring(L"Ilustrasi GPT Image: ")+e->title).c_str():L"");
+        ShowWindow(image,showImage?SW_SHOW:SW_HIDE);
+        ShowWindow(imageCaption,showImage?SW_SHOW:SW_HIDE);
+        RECT rc{};GetClientRect(dialog,&rc);arrange(rc.right,rc.bottom);
+        if(showImage) InvalidateRect(image,nullptr,FALSE);
         SendMessageW(ref,CB_RESETCONTENT,0,0);
         refs=e?parables::references(*e):std::vector<std::wstring_view>{};
         int choice=0;
@@ -122,11 +176,14 @@ class ParablesDialog final : public ReadingDialog {
         title=ui(L"STATIC",L"",SS_LEFT|SS_NOPREFIX,TITLE);
         refLabel=ui(L"STATIC",L"Rujukan",SS_LEFT|SS_CENTERIMAGE|SS_NOPREFIX);
         ref=ui(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,REFS);
-        constexpr std::array<const wchar_t*,3> headings{L"Konteks historis",L"Eksegesis  /  Apa yang disampaikan teks?",L"Hermeneutika  /  Bagaimana menerapkannya?"};
-        for(size_t j=0;j<panes.size();++j) {
-            captions[j]=ui(L"STATIC",headings[j],SS_LEFT|SS_NOPREFIX);
-            panes[j]=ui(L"EDIT",L"",ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL|WS_TABSTOP,HISTORY+static_cast<UINT>(j),WS_EX_CLIENTEDGE);
-        }
+        image=ui(L"STATIC",L"",SS_NOPREFIX,IMAGE);
+        SetWindowSubclass(image,imageProc,IMAGE,reinterpret_cast<DWORD_PTR>(this));
+        imageCaption=ui(L"STATIC",L"Ilustrasi adegan \u00b7 bukan rekonstruksi sejarah",SS_LEFT|SS_NOPREFIX,IMAGECAPTION);
+        const auto noteStyle=ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL|WS_TABSTOP;
+        notes=ui(L"RICHEDIT50W",L"",noteStyle,HISTORY,WS_EX_CLIENTEDGE);
+        richNotes=notes!=nullptr;
+        if(!notes) notes=ui(L"EDIT",L"",noteStyle,HISTORY,WS_EX_CLIENTEDGE);
+        if(richNotes) SendMessageW(notes,EM_SETBKGNDCOLOR,0,RGB(255,254,250));
         status=ui(L"STATIC",L"",SS_LEFT|SS_NOPREFIX,STATUS);
         open=button(L"Buka &ayat",IDOK,true);close=button(L"&Tutup",IDCANCEL);source=button(L"Su&mber",SOURCE);
         built=true;
@@ -153,18 +210,19 @@ class ParablesDialog final : public ReadingDialog {
                       if(headline) DeleteObject(headline);
                       headline=titleFont;headlineDpi=dpi;}
         }
-        place(title,right,y,rightW,px(54));
-        const int refY=y+px(54),refLabelW=px(58);
+        place(title,right,y,rightW,px(47));
+        const int refY=y+px(47),refLabelW=px(58);
         place(refLabel,right,refY,refLabelW,bar);
         place(ref,right+refLabelW,refY,rightW-refLabelW,px(198));
-        const int notesY=refY+bar+g,ending=buttons-px(32),total=ending-notesY;
-        int roll=notesY;
-        for(size_t i=0;i<panes.size();++i) {
-            const int block=i==2?ending-roll:total/3,label=px(20);
-            place(captions[i],right,roll,rightW,label);
-            place(panes[i],right,roll+label,rightW,block-label-g);
-            roll+=block;
+        int notesY=refY+bar+g;
+        const int ending=buttons-px(32);
+        if(showImage) {
+            const int ih=std::max(px(68),std::min({rightW/2,px(235),(ending-notesY)*47/100}));
+            place(image,right,notesY,ih*2,ih);
+            place(imageCaption,right,notesY+ih+px(3),rightW,px(18));
+            notesY+=ih+px(24);
         }
+        place(notes,right,notesY,rightW,ending-notesY-g);
         place(status,right,ending,rightW,px(30));
         const int closeW=px(93),sourceW=px(80);
         place(open,right,buttons,rightW-closeW-sourceW-g*2,bar);
@@ -199,8 +257,8 @@ class ParablesDialog final : public ReadingDialog {
     }
 public:
     size_t opening=0;
-    ParablesDialog(HINSTANCE app,HWND owner,const bible::Data& source,std::wstring label,size_t last)
-       :ReadingDialog(app,owner,L"Perumpamaan Yesus",914,658),data(source),edition(std::move(label)),remembered(last) {}
+    ParablesDialog(HINSTANCE app,HWND owner,const bible::Data& source,std::wstring label,size_t last,const fs::path& assets)
+       :ReadingDialog(app,owner,L"Perumpamaan Yesus",1042,749),data(source),edition(std::move(label)),remembered(last),illustrations(assets) {}
     ~ParablesDialog() override {if(headline) DeleteObject(headline);}
     size_t rememberedIndex() const {return remembered;}
 };

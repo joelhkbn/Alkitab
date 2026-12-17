@@ -1,4 +1,4 @@
-param(
+﻿param(
  [string]$Binary=(Join-Path $PSScriptRoot '..\build\Alkitab-Klasik.exe'),
  [string]$CaptureDirectory
 )
@@ -117,15 +117,13 @@ try{
  Search-Stories 'Samaria'
  $matched=Pick-Story 'Samaria'
  Check ($matched -match 'Samaria' -and (Story-Count) -lt $total -and $desktop.Text((Control $view 2364)) -match 'Samaria') 'search chooses the actual Good Samaritan entry'
- $texts=@(foreach($id in 2365,2366,2367){
-  $box=Control $view $id
-  $value=$desktop.Text($box)
-  Check ($desktop.Visible($box) -and $desktop.ReadOnlyEdit($box) -and $value.Trim().Length -ge 60) "analysis pane $id readable, populated and read-only" | Out-Host
-  $value
- })
- Check (($texts|Select-Object -Unique).Count -eq 3) 'historical, exegesis and hermeneutic panes show distinct content'
- $captions=@($desktop.Children($view) | Where-Object {$desktop.Kind($_) -ceq 'Static'} | ForEach-Object {$desktop.Text($_)})
- Check (($captions -match '^Konteks historis').Count -eq 1 -and ($captions -match '^Eksegesis').Count -eq 1 -and ($captions -match '^Hermeneutika').Count -eq 1) 'native labels identify all three requested study layers'
+ $story=Control $view 2365
+ $body=$desktop.Text($story)
+ Check ($desktop.Visible($story) -and $desktop.ReadOnlyEdit($story) -and $body.Length -ge 240) 'unified study body is visible, readable, and read-only'
+ $history=[regex]::Match($body,'(?i)konteks historis')
+ $exegetical=[regex]::Match($body,'(?i)eksegesis')
+ $application=[regex]::Match($body,'(?i)hermeneutika')
+ Check ($history.Success -and $exegetical.Success -and $application.Success -and $history.Index -lt $exegetical.Index -and $exegetical.Index -lt $application.Index) 'linked body preserves the three analysis headings in order'
  Check ($desktop.Text($refs) -match 'Lukas\s+10:25[\u2013-]37' -and $desktop.Enabled((Control $view 1))) 'Good Samaritan exposes its exact Luke passage'
  if($CaptureDirectory){Capture-Panel $view (Join-Path $CaptureDirectory 'perumpamaan-orang-samaria.png')}
  Pick-Filter 2361 1

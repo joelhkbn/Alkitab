@@ -34,6 +34,12 @@ if(Test-Path -LiteralPath (Join-Path $atlasPack 'gallery.tsv') -PathType Leaf){
  $entries += 'data\atlas-context\gallery.tsv'
  foreach($asset in @(Read-AtlasArtPack $atlasPack -Gallery)){$entries += "data\atlas-context\$asset"}
 }
+$parablePack = Join-Path $source 'data\parables'
+if(Test-Path -LiteralPath (Join-Path $parablePack 'manifest.tsv') -PathType Leaf){
+ . (Join-Path $PSScriptRoot 'tools\atlas-art-tools.ps1')
+ $entries += 'data\parables\manifest.tsv'
+ foreach($asset in @(Read-AtlasArtPack $parablePack -Parables)){$entries += "data\parables\$asset"}
+}
 $hashes = @{}
 foreach($file in $entries) {
  $path = Join-Path $source $file

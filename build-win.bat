@@ -50,6 +50,14 @@ if defined atlasArt (
     if errorlevel 1 exit /b 1
   )
 )
+if exist "art\parables\manifest.tsv" (
+  if not exist "build\data\parables" mkdir "build\data\parables"
+  if not exist "build\data\parables" exit /b 1
+  copy /y "art\parables\*.jpg" "build\data\parables\" >nul
+  if errorlevel 1 exit /b 1
+  copy /y "art\parables\manifest.tsv" "build\data\parables\manifest.tsv" >nul
+  if errorlevel 1 exit /b 1
+)
 copy /y BACA-DULU.txt build\ >nul
 echo Build selesai: build\Alkitab-Klasik.exe
 exit /b 0

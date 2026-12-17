@@ -39,6 +39,8 @@
 #include "atlas_art.hpp"
 #include "atlas_raster.hpp"
 #include "parables.hpp"
+#include "parables_art.hpp"
+#include "bible_study.hpp"
 
 namespace fs = std::filesystem;
 
@@ -53,7 +55,7 @@ constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_READ_MODE=1140, ID_
 constexpr UINT ID_PERICOPES=1141;
 constexpr UINT ID_VERSE_NOTE=1150, ID_VERSE_LISTS=1151, ID_EDITION_COMPARE=1152;
 constexpr UINT ID_RELATED=1153, ID_BULK_REFS=1154;
-constexpr UINT ID_VERSE_CARD=1155, ID_GUIDE=1156, ID_ATLAS=1157, ID_PARABLES=1158;
+constexpr UINT ID_VERSE_CARD=1155, ID_GUIDE=1156, ID_ATLAS=1157, ID_PARABLES=1158, ID_DICTIONARY=1159, ID_COMMENTARY=1160;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
@@ -487,6 +489,7 @@ bool sameListEntry(const bible::verse_lists::Entry& a,const bible::verse_lists::
 #include "verse_card_dialog.hpp"
 #include "atlas_dialog.hpp"
 #include "parables_dialog.hpp"
+#include "bible_study_dialog.hpp"
 
 class VerseListsDialog final : public ReadingDialog {
 public:
@@ -983,6 +986,8 @@ private:
         AppendMenuW(bahan,MF_STRING,ID_VERSE_CARD,L"Buat Kartu Ayat...\tCtrl+Shift+G");
         AppendMenuW(bahan,MF_STRING,ID_ATLAS,L"&Peta Alkitab...\tCtrl+Shift+M");
         AppendMenuW(bahan,MF_STRING,ID_PARABLES,L"Peru&mpamaan Yesus...\tCtrl+Shift+P");
+        AppendMenuW(bahan,MF_STRING,ID_DICTIONARY,L"&Kamus Alkitab...");
+        AppendMenuW(bahan,MF_STRING,ID_COMMENTARY,L"&Tafsiran Alkitab...");
         AppendMenuW(help,MF_STRING,ID_GUIDE,L"&Panduan cepat...");
         AppendMenuW(help,MF_SEPARATOR,0,nullptr);
         AppendMenuW(help,MF_STRING,ID_ABOUT,L"Tentang & sumber teks");
@@ -2364,10 +2369,25 @@ private:
         setStatus(std::wstring(oneChapter?L"Dibuka dari Ayat Terkait: ":L"Awal rentang Ayat Terkait dibuka: ")
             +bible::reference(data.verses[first])+L" · "+active->label);
     }
+    void openStudy(bool dictionary,std::wstring word={},size_t selected=npos) {
+        const HWND before=GetFocus();
+        BibleStudyDialog panel(instance,window,data,active?active->label:L"Demo",dictionary,std::move(word),selected);
+        const auto result=panel.run();
+        if(result==-1) setStatus(L"Jendela bahan studi tidak bisa dibuka.");
+        if(result!=IDOK||panel.opening>=locations.size()||panel.opening>=data.verses.size()) {
+            focusIfUseful(before);return;
+        }
+        auto [b,c]=locations[panel.opening];
+        if(b<0||c<0){focusIfUseful(before);return;}
+        const auto& verse=data.verses[panel.opening];
+        jump(b,c,verse.number);
+        focusIfUseful(reader);
+        setStatus(std::wstring(dictionary?L"Dibuka dari Kamus: ":L"Dibuka dari Tafsiran: ")+bible::reference(verse));
+    }
     size_t lastParable=0;
     void openParables() {
         const HWND before=GetFocus();
-        ParablesDialog panel(instance,window,data,active?active->label:L"Demo",lastParable);
+        ParablesDialog panel(instance,window,data,active?active->label:L"Demo",lastParable,dataDir);
         const auto result=panel.run();
         lastParable=panel.rememberedIndex();
         if(result==-1) setStatus(L"Jendela Perumpamaan Yesus tidak bisa dibuka.");
@@ -2538,6 +2558,8 @@ private:
             case ID_TOOLS+7: case ID_VERSE_CARD: verseCard(); break;
             case ID_ATLAS: openAtlas(); break;
             case ID_TOOLS+8: case ID_PARABLES: openParables(); break;
+            case ID_DICTIONARY: openStudy(true); break;
+            case ID_COMMENTARY: openStudy(false); break;
             case ID_GUIDE: guide(false); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;
