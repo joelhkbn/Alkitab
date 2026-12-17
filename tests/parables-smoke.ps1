@@ -1,4 +1,4 @@
-﻿param(
+param(
  [string]$Binary=(Join-Path $PSScriptRoot '..\build\Alkitab-Klasik.exe'),
  [string]$CaptureDirectory
 )
@@ -18,6 +18,7 @@ if(!$source){throw 'Missing isolated desktop harness.'}
 # Prefer the normal PrintWindow path (synchronous window/child painting) here.
 if(!('BibleVerseCardDesktop' -as [type])){
  $bounds='[DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr w); public bool Visible(IntPtr w) {return Within(() => IsWindowVisible(w));} [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int GetWindowLongW(IntPtr w,int n); public bool ReadOnlyEdit(IntPtr w) {return Within(() => ((GetWindowLongW(w,-16)&0x800)!=0));} public int[] Bounds(IntPtr w) {return Within(() => {Rect r;if(!GetWindowRect(w,out r))throw new SystemException("GetWindowRect failed");return new int[]{r.Left,r.Top,r.Right,r.Bottom};});}'
+ $bounds+=' [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w,IntPtr a,int x,int y,int cx,int cy,uint f); public bool Resize(IntPtr w,int cx,int cy) {return Within(() => SetWindowPos(w,IntPtr.Zero,0,0,cx,cy,0x16));} public bool VerticalScroll(IntPtr w) {return Within(() => ((GetWindowLongW(w,-16)&0x00200000)!=0));}'
  $syncPaint=$source.Value.Replace('public bool Enabled(IntPtr w)',$bounds+' public bool Enabled(IntPtr w)').Replace('!PrintWindow(w,dc,2)&&!PrintWindow(w,dc,0)','!PrintWindow(w,dc,0)&&!PrintWindow(w,dc,2)')
  Add-Type -TypeDefinition $syncPaint
 }
@@ -45,6 +46,10 @@ function Wait-For([scriptblock]$query,[string]$label,[int]$timeout=6000){
 }
 function Control([IntPtr]$parent,[int]$id){
  $child=$desktop.Child($parent,$id)
+ if($child -eq [IntPtr]::Zero){
+  $folio=$desktop.Child($parent,2377)
+  if($folio -ne [IntPtr]::Zero){$child=$desktop.Child($folio,$id)}
+ }
  if($child -eq [IntPtr]::Zero){throw "Missing control $id"}
  return $child
 }
@@ -80,6 +85,22 @@ function Search-Stories([string]$needle){
  [void]$desktop.Send($view,0x0111,(2360 -bor (0x0300 -shl 16)),$input)
 }
 function Story-Count(){return $desktop.Send($stories,0x018b,0,[IntPtr]::Zero)}
+function Measure-Grid([IntPtr]$window,[string]$layout){
+ $bounds=$desktop.Bounds($window)
+ $data=[ordered]@{Width=$bounds[2]-$bounds[0];Height=$bounds[3]-$bounds[1];Elements=[ordered]@{}}
+ $ids=[ordered]@{Title=2364;Reference=2382;Open=1;Image=2375;Caption=2376;Body=2365;Section=2378;Folio=2377;Catalog=2363;Prev=2372;Next=2373;Close=2}
+ foreach($key in $ids.Keys){
+  $ctrl=Control $window $ids[$key]
+  if(!$desktop.Visible($ctrl)){continue}
+  $r=$desktop.Bounds($ctrl)
+  $data.Elements[$key]=@(($r[0]-$bounds[0]),($r[1]-$bounds[1]),($r[2]-$bounds[0]),($r[3]-$bounds[1]))
+ }
+ if($CaptureDirectory){
+  $path=Join-Path $CaptureDirectory ($layout+'.json')
+  [IO.File]::WriteAllText($path,($data|ConvertTo-Json -Depth 5),[Text.UTF8Encoding]::new($false))
+ }
+ return $data
+}
 function Capture-Panel([IntPtr]$handle,[string]$path){
  if(Test-Path -LiteralPath $path){throw "Refusing to overwrite $path"}
  $size=$desktop.Extent($handle)
@@ -125,7 +146,51 @@ try{
  $application=[regex]::Match($body,'(?i)hermeneutika')
  Check ($history.Success -and $exegetical.Success -and $application.Success -and $history.Index -lt $exegetical.Index -and $exegetical.Index -lt $application.Index) 'linked body preserves the three analysis headings in order'
  Check ($desktop.Text($refs) -match 'Lukas\s+10:25[\u2013-]37' -and $desktop.Enabled((Control $view 1))) 'Good Samaritan exposes its exact Luke passage'
- if($CaptureDirectory){Capture-Panel $view (Join-Path $CaptureDirectory 'perumpamaan-orang-samaria.png')}
+ $folio=Control $view 2377
+ $image=Control $view 2375
+ $chip=Control $view 2382
+ $historyJump=Control $view 2378
+ $appJump=Control $view 2380
+ Check ($desktop.Visible($chip) -and !$desktop.Visible($refs) -and $desktop.Text($chip) -match 'Lukas\s+10:25[\u2013-]37') 'single citation is readable as text, not an empty dropdown'
+ Check ($desktop.VerticalScroll($folio) -and !$desktop.VerticalScroll($story)) 'one scrolling reading folio, not an inset text scrollbar'
+ Check ($desktop.Resize($view,1040,740)) 'native window can resize to 1040 by 740'
+ $imgRect=$desktop.Bounds($image)
+ $jumpRect=$desktop.Bounds($historyJump)
+ Check ($desktop.Visible($image) -and $jumpRect[0] -gt $imgRect[2] -and $jumpRect[1] -lt $imgRect[3]) 'wide window pairs art with a purposeful reading index'
+ $wide=Measure-Grid $view 'grid-parables-1040'
+ $w=$wide.Elements
+ Check ($w.Title[0] -eq $w.Reference[0] -and $w.Reference[0] -eq $w.Image[0] -and $w.Image[0] -eq $w.Caption[0] -and $w.Caption[0] -eq $w.Body[0]) "wide grid: headline, verse, artwork, caption and body share x=$($w.Body[0])"
+ Check ($w.Open[1] -eq $w.Reference[1] -and $w.Prev[1] -eq $w.Next[1] -and $w.Next[1] -eq $w.Close[1]) 'wide grid: primary verse row and window footer have aligned baselines'
+ if($CaptureDirectory){
+  Search-Stories ''
+  [void](Pick-Story 'Orang Samaria yang Baik')
+  [void]$desktop.Send($view,0x0028,$stories.ToInt32(),[IntPtr]1)
+  Capture-Panel $view (Join-Path $CaptureDirectory 'perumpamaan-orang-samaria.png')
+ }
+ Check ($desktop.Resize($view,730,590)) 'narrow window can resize to 730 by 590'
+ $imgRect=$desktop.Bounds($image)
+ $jumpRect=$desktop.Bounds($historyJump)
+ Check ($jumpRect[1] -gt $imgRect[3] -and $jumpRect[0] -ge $imgRect[0]) 'narrow window stacks illustration and reading index'
+ $narrow=Measure-Grid $view 'grid-parables-730'
+ $n=$narrow.Elements
+ Check ($n.Title[0] -eq $n.Reference[0] -and $n.Reference[0] -eq $n.Image[0] -and $n.Image[0] -eq $n.Caption[0] -and $n.Caption[0] -eq $n.Body[0]) "narrow grid: headline, verse, artwork, caption and body share x=$($n.Body[0])"
+ $startY=$desktop.Bounds($story)[1]
+ $desktop.Post($appJump,0x00f5,0,[IntPtr]::Zero)
+ [void](Wait-For {if($desktop.Bounds($story)[1] -lt $startY){$true}} 'section button moves article scroll')
+ Check ($desktop.Bounds($story)[1] -lt $startY -and $desktop.Text((Control $view 2364)) -match 'Samaria') 'Penerapan jumps within the same article'
+ Search-Stories 'Orang Kaya yang Bodoh'
+ [void](Pick-Story 'Orang Kaya yang Bodoh')
+ $noArtY=$desktop.Bounds($story)[1]
+ $folioY=$desktop.Bounds($folio)[1]
+ Check (!$desktop.Visible($image) -and $noArtY -lt ($folioY+140) -and $desktop.Text($story) -match '(?i)warisan') 'no-art entry gives the space directly to its own text'
+ if($CaptureDirectory){
+  Search-Stories ''
+  [void](Pick-Story 'Orang Kaya yang Bodoh')
+  [void]$desktop.Send($view,0x0028,$stories.ToInt32(),[IntPtr]1)
+  Capture-Panel $view (Join-Path $CaptureDirectory 'perumpamaan-tanpa-ilustrasi-sempit.png')
+ }
+ Search-Stories 'Samaria'
+ [void](Pick-Story 'Samaria')
  Pick-Filter 2361 1
  [void](Wait-For {if((Story-Count) -eq 0){$true}} 'Matius excludes Samaria')
  Check (!$desktop.Enabled((Control $view 1))) 'Gospel + query are combined and empty states disable Buka ayat'

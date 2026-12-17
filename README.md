@@ -14,7 +14,7 @@ Menjalankan dengan `--no-guide` hanya melewati panduan untuk sesi tersebut.
 
 Klik **Perumpamaan** di toolbar, pilih **Bahan > Perumpamaan Yesus**, atau tekan **Ctrl+Shift+P**. Jendela terpisah ini berisi 41 bahan studi: perumpamaan dan beberapa kiasan pendek. Cari kata atau saring menurut Injil dan tema. Setiap entri membedakan **konteks historis**, **eksegesis** (apa yang sedang dikerjakan teks), dan **hermeneutika** (cara membawa maksud teks ke konteks sekarang). Pilih rujukan utama atau teks sejajar, lalu tekan **Buka ayat** untuk pindah ke awal rujukan di edisi aktif. **Tutup** tidak mengubah posisi baca.
 
-Untuk 12 perumpamaan pilihan, ilustrasi GPT Image muncul di atas catatan. Entri lain langsung menampilkan catatan tanpa menyisakan panel kosong. Seluruh catatan studi dan ilustrasi yang disertakan tersedia offline. Catatan adalah bahan studi editorial, bukan teks Alkitab atau tafsir resmi penerbit. Untuk teks AYT dari Yayasan Lembaga SABDA dan ketentuan lisensinya, lihat [pemberitahuan sumber](data/NOTICES.txt).
+Untuk 12 perumpamaan pilihan, ilustrasi GPT Image tampil bersama pintasan bagian. Klik **Konteks historis**, **Eksegesis**, atau **Hermeneutika** untuk melompat di halaman yang sama. Saat jendela dipersempit, ilustrasi dan pintasan ditumpuk. Entri tanpa ilustrasi langsung menampilkan catatan tanpa menyisakan panel kosong. Seluruh catatan studi dan ilustrasi yang disertakan tersedia offline. Catatan adalah bahan studi editorial, bukan teks Alkitab atau tafsir resmi penerbit. Untuk teks AYT dari Yayasan Lembaga SABDA dan ketentuan lisensinya, lihat [pemberitahuan sumber](data/NOTICES.txt).
 
 ## Kamus dan Tafsiran
 

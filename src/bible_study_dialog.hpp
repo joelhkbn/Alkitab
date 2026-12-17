@@ -7,7 +7,7 @@ class BibleStudyDialog final : public ReadingDialog {
     const bool dictionary;
     const std::wstring initialWord;
     const size_t initialVerse;
-    bool exact,built=false;
+    bool exact,built=false,richBody=false;
     std::vector<size_t> visible;
     HWND heading=nullptr,query=nullptr,list=nullptr,title=nullptr,body=nullptr,info=nullptr,reference=nullptr,
          all=nullptr,credits=nullptr,open=nullptr,close=nullptr;
@@ -15,31 +15,62 @@ class BibleStudyDialog final : public ReadingDialog {
     UINT fontDpi=0;
     int minimumWidth() const override {return 520;}
     int minimumHeight() const override {return 365;}
+    void setBody(const std::wstring& text,const std::vector<std::pair<LONG,LONG>>& sections) {
+        SetWindowTextW(body,richBody?text.c_str():windowsLines(text).c_str());
+        if(richBody) {
+            SendMessageW(body,EM_SETSEL,0,-1);
+            CHARFORMAT2W cf{};cf.cbSize=sizeof(cf);cf.dwMask=CFM_BOLD|CFM_COLOR|CFM_SIZE|CFM_FACE;
+            wcscpy_s(cf.szFaceName,L"Segoe UI");cf.crTextColor=RGB(31,41,55);cf.yHeight=225;
+            SendMessageW(body,EM_SETCHARFORMAT,SCF_SELECTION,reinterpret_cast<LPARAM>(&cf));
+            PARAFORMAT2 pf{};pf.cbSize=sizeof(pf);pf.dwMask=PFM_LINESPACING|PFM_SPACEAFTER|PFM_SPACEBEFORE;
+            pf.bLineSpacingRule=5;pf.dyLineSpacing=24;
+            SendMessageW(body,EM_SETPARAFORMAT,0,reinterpret_cast<LPARAM>(&pf));
+            for(size_t i=0;i<sections.size();++i) {
+                SendMessageW(body,EM_SETSEL,sections[i].first,sections[i].second);
+                cf.dwEffects=CFE_BOLD;cf.crTextColor=RGB(27,67,103);cf.yHeight=250;
+                SendMessageW(body,EM_SETCHARFORMAT,SCF_SELECTION,reinterpret_cast<LPARAM>(&cf));
+                pf.dySpaceBefore=i?145:0;pf.dySpaceAfter=35;
+                SendMessageW(body,EM_SETPARAFORMAT,0,reinterpret_cast<LPARAM>(&pf));
+            }
+        }
+        SendMessageW(body,EM_SETSEL,0,0);SendMessageW(body,EM_SCROLLCARET,0,0);
+    }
     void selection() {
         const auto i=SendMessageW(list,LB_GETCURSEL,0,0);
         const bool found=i>=0&&static_cast<size_t>(i)<visible.size();
         std::wstring label,reading,line;
+        std::vector<std::pair<LONG,LONG>> sections;
+        auto section=[&](const wchar_t* name,const wchar_t* copy) {
+            if(!reading.empty()) reading+=richBody?L"\r":L"\n\n";
+            const LONG start=static_cast<LONG>(reading.size());
+            reading+=name;
+            sections.emplace_back(start,static_cast<LONG>(reading.size()));
+            reading+=richBody?L"\r":L"\n";
+            reading+=copy;
+        };
         opening=data.verses.size();
         if(found) {
             const auto row=visible[static_cast<size_t>(i)];
             if(dictionary) {
                 const auto& item=biblestudy::words[row];
                 label=item.head;
-                reading=std::wstring(L"Kategori: ")+item.category+L"\n\nDefinisi\n"+item.definition;
+                const std::wstring itemHeading=std::wstring(L"Definisi  /  ")+item.category;
+                section(itemHeading.c_str(),item.definition);
                 line=item.ref;
-                if(item.another[0]) reading+=std::wstring(L"\n\nLihat juga: ")+item.another;
+                if(item.another[0]) section(L"Lihat juga",item.another);
                 opening=parables::firstVerse(data,item.ref);
             } else {
                 const auto& entry=biblestudy::notes[row];
                 label=entry.title;line=entry.ref;
-                reading=std::wstring(L"Konteks\n")+entry.context+L"\n\nPembacaan teks\n"+entry.reading+
-                        L"\n\nPenerapan dan batas\n"+entry.application;
+                section(L"Konteks",entry.context);
+                section(L"Pembacaan teks",entry.reading);
+                section(L"Penerapan dan batas",entry.application);
                 opening=exact&&initialVerse<data.verses.size()?initialVerse:parables::firstVerse(data,entry.ref);
             }
         } else if(exact&&dictionary) {
             label=L"Belum ada definisi";
-            reading=L"Kamus ini belum memiliki entri yang persis untuk “"+initialWord+
-                L"”. Koreksi kata di kotak pencarian atau pilih Semua.";
+            reading=L"Belum ada entri yang cocok untuk \""+initialWord+
+                L"\". Coba kata lain di kotak pencarian atau pilih Semua.";
         } else if(exact&&initialVerse<data.verses.size()) {
             line=bible::reference(data.verses[initialVerse]);
             label=L"Belum ada tafsiran untuk "+line;
@@ -50,8 +81,7 @@ class BibleStudyDialog final : public ReadingDialog {
         }
         SetWindowTextW(title,label.c_str());
         SetWindowTextW(reference,(line.empty()?L"":L"Rujukan: "+line).c_str());
-        SetWindowTextW(body,windowsLines(reading).c_str());
-        SendMessageW(body,EM_SETSEL,0,0);SendMessageW(body,EM_SCROLLCARET,0,0);
+        setBody(reading,sections);
         EnableWindow(open,opening<data.verses.size());
         std::wstring state=std::to_wstring(visible.size())+L" dari "+
             std::to_wstring(dictionary?biblestudy::wordCount:biblestudy::noteCount)+(dictionary?L" istilah":L" catatan");
@@ -107,7 +137,11 @@ class BibleStudyDialog final : public ReadingDialog {
         all=button(L"&Semua",ALL);
         list=ui(L"LISTBOX",L"",LBS_NOTIFY|LBS_NOINTEGRALHEIGHT|WS_VSCROLL|WS_TABSTOP,LIST,WS_EX_CLIENTEDGE);
         title=ui(L"STATIC",L"",SS_LEFT|SS_NOPREFIX,TITLE);
-        body=ui(L"EDIT",L"",ES_MULTILINE|ES_AUTOVSCROLL|ES_READONLY|WS_TABSTOP|WS_VSCROLL,BODY,WS_EX_CLIENTEDGE);
+        const auto bodyStyle=ES_MULTILINE|ES_AUTOVSCROLL|ES_READONLY|WS_TABSTOP|WS_VSCROLL;
+        body=ui(L"RICHEDIT50W",L"",bodyStyle,BODY,WS_EX_CLIENTEDGE);
+        richBody=body!=nullptr;
+        if(richBody) SendMessageW(body,EM_SETBKGNDCOLOR,0,RGB(255,255,255));
+        else body=ui(L"EDIT",L"",bodyStyle,BODY,WS_EX_CLIENTEDGE);
         info=ui(L"STATIC",L"",SS_LEFT|SS_NOPREFIX,INFO);
         reference=ui(L"STATIC",L"",SS_LEFT|SS_NOPREFIX,REFERENCE);
         open=button(L"Buka &ayat",IDOK);
@@ -117,9 +151,9 @@ class BibleStudyDialog final : public ReadingDialog {
         return exact?close:query;
     }
     void arrange(int width,int height) override {
-        const int m=px(12),g=px(8),bar=px(28),full=width-2*m,head=px(32),y=m+head+bar+g*2;
-        const int side=std::clamp(full/3,px(171),px(270)),right=m+side+g,rightW=width-m-right;
-        const int bottom=height-m-bar,titleH=px(48),refH=px(32),foot=px(31);
+        const int m=px(12),g=px(8),bar=px(26),full=width-2*m,head=px(22),y=m+head+bar+g*2;
+        const int side=std::clamp(full*3/10,px(140),px(250)),right=m+side+g,rightW=width-m-right;
+        const int bottom=height-m-bar,titleH=px(41),refH=px(23),foot=px(23);
         place(heading,m,m,full,head);place(query,m,m+head+g,full-px(90)-g,bar);
         place(all,width-m-px(90),m+head+g,px(90),bar);
         place(list,m,y,side,bottom-y-g);
@@ -133,7 +167,15 @@ class BibleStudyDialog final : public ReadingDialog {
         place(title,right,y,rightW,titleH);
         place(reference,right,y+titleH,rightW,refH);
         const int bodyY=y+titleH+refH;
-        place(body,right,bodyY,rightW,bottom-bodyY-foot-g);
+        const int bodyH=bottom-bodyY-foot-g;
+        place(body,right,bodyY,rightW,bodyH);
+        if(richBody) {
+            const int pad=px(9);
+            RECT rc{};GetClientRect(body,&rc);
+            rc.left+=pad;rc.right-=pad;rc.top+=pad;rc.bottom-=pad;
+            if(rc.right>rc.left&&rc.bottom>rc.top)
+                SendMessageW(body,EM_SETRECTNP,0,reinterpret_cast<LPARAM>(&rc));
+        }
         place(info,right,bottom-foot,rightW,foot-g/2);
         place(credits,m,bottom,side,bar);
         place(open,right,bottom,rightW-px(90)-g,bar);

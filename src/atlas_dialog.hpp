@@ -54,6 +54,7 @@ class AtlasDialog final : public ReadingDialog {
         int frame=0;
         size_t verseIndex=0;
         bool galleryImage=false;
+        std::wstring sceneHeading,sceneReference;
         HWND image=nullptr,caption=nullptr,note=nullptr,back=nullptr,forward=nullptr,
              read=nullptr,closeBtn=nullptr,artBack=nullptr,artNext=nullptr,artCount=nullptr;
         // Prefer the side opposite the selected pin. Keep the popup still when
@@ -106,6 +107,49 @@ class AtlasDialog final : public ReadingDialog {
             }
             return DefSubclassProc(h,msg,w,l);
         }
+        void paintCaption(HDC dc) {
+            if(!dc) return;
+            RECT area{};GetClientRect(caption,&area);
+            FillRect(dc,&area,GetSysColorBrush(COLOR_3DFACE));
+            const auto raw=reinterpret_cast<HFONT>(SendMessageW(caption,WM_GETFONT,0,0));
+            const auto captionFont=raw?raw:reinterpret_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
+            const auto old=SelectObject(dc,captionFont);
+            SetBkMode(dc,TRANSPARENT);
+            LOGFONTW info{};
+            HFONT titleFont=nullptr;
+            if(GetObjectW(captionFont,sizeof info,&info)) {
+                info.lfHeight=-px(16);info.lfWeight=FW_SEMIBOLD;
+                titleFont=CreateFontIndirectW(&info);
+                if(titleFont) SelectObject(dc,titleFont);
+            }
+            RECT heading=area;
+            heading.top=px(1);heading.bottom-=px(17);
+            heading.left+=px(2);heading.right-=px(2);
+            SetTextColor(dc,GetSysColor(COLOR_BTNTEXT));
+            const UINT titleFlags=DT_LEFT|DT_NOPREFIX|DT_WORDBREAK;
+            RECT titleSize=heading;
+            DrawTextW(dc,sceneHeading.c_str(),-1,&titleSize,titleFlags|DT_CALCRECT);
+            DrawTextW(dc,sceneHeading.c_str(),-1,&heading,titleFlags|DT_END_ELLIPSIS);
+            SelectObject(dc,captionFont);
+            if(titleFont) DeleteObject(titleFont);
+            RECT secondary=area;
+            secondary.top=std::min(area.bottom-px(17),titleSize.bottom+px(4));secondary.left+=px(2);secondary.right-=px(2);
+            SetTextColor(dc,GetSysColor(COLOR_BTNTEXT));
+            DrawTextW(dc,sceneReference.c_str(),-1,&secondary,DT_LEFT|DT_NOPREFIX|DT_SINGLELINE|DT_END_ELLIPSIS);
+            SelectObject(dc,old);
+        }
+        static LRESULT CALLBACK captionProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR ref) {
+            auto& self=*reinterpret_cast<SceneDialog*>(ref);
+            switch(msg) {
+            case WM_ERASEBKGND: return 1;
+            case WM_PAINT: {
+                PAINTSTRUCT ps{};const auto dc=BeginPaint(h,&ps);self.paintCaption(dc);EndPaint(h,&ps);return 0;
+            }
+            case WM_PRINT: case WM_PRINTCLIENT: self.paintCaption(reinterpret_cast<HDC>(w));return 0;
+            case WM_NCDESTROY: RemoveWindowSubclass(h,captionProc,id);break;
+            }
+            return DefSubclassProc(h,msg,w,l);
+        }
         void refresh(bool newPlace=false) {
             if(newPlace) {
                 frame=0;related.clear();
@@ -117,7 +161,9 @@ class AtlasDialog final : public ReadingDialog {
             const auto& p=host.pin();
             const auto* scene=frame>0?related[static_cast<size_t>(frame-1)]:nullptr;
             galleryImage=scene!=nullptr;
-            std::wstring label=std::wstring(scene?scene->title:p.name)+L"  \u00b7  "+(scene?scene->displayRef:p.ref);
+            sceneHeading=scene?scene->title:p.name;
+            sceneReference=scene?scene->displayRef:p.ref;
+            const auto label=sceneHeading+L"  \u00b7  "+sceneReference;
             SetWindowTextW(caption,label.c_str());
             const bool imageReady=host.engine.token&&(scene?raster.load(host.raster,*scene):
                          raster.load(host.raster,host.drawing.eraIndex,host.drawing.selected));
@@ -142,11 +188,13 @@ class AtlasDialog final : public ReadingDialog {
             RECT rc{};GetClientRect(dialog,&rc);
             arrange(rc.right,rc.bottom);
             InvalidateRect(image,nullptr,FALSE);
+            InvalidateRect(caption,nullptr,FALSE);
         }
         HWND controls() override {
             image=ui(L"STATIC",L"",SS_NOPREFIX,PICTURE);
             SetWindowSubclass(image,artworkProc,PICTURE,reinterpret_cast<DWORD_PTR>(this));
-            caption=ui(L"STATIC",L"",SS_CENTER|SS_NOPREFIX,CAPTION);
+            caption=ui(L"STATIC",L"",SS_LEFT|SS_NOPREFIX,CAPTION);
+            SetWindowSubclass(caption,captionProc,CAPTION,reinterpret_cast<DWORD_PTR>(this));
             note=ui(L"EDIT",L"",ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL|WS_TABSTOP,NOTE);
             artBack=button(L"\u2039  Ga&mbar",ARTBACK);
             artCount=ui(L"STATIC",L"",SS_CENTER|SS_CENTERIMAGE|SS_NOPREFIX,ARTCOUNT);
@@ -160,12 +208,18 @@ class AtlasDialog final : public ReadingDialog {
         }
         void arrange(int width,int height) override {
             const int m=px(10),gap=px(6),bar=px(28),inner=width-2*m;
-            const int capH=(width<px(425)||!related.empty())?px(34):px(21);
+            const int capH=px(57);
             const int nav=related.empty()?0:bar+gap;
             const int avail=height-2*m-bar-nav-capH-gap*3;
-            const int ih=std::max(1,std::min(inner/2,avail-px(62)));
-            place(image,(width-ih*2)/2,m,ih*2,ih);
-            int edge=m+ih+gap;
+            // Text is part of the feature, not leftover space under the image.
+            // At the minimum height, keep enough image for recognition and a
+            // scrollable five-line reading area where available.
+            const int noteMin=height>=px(395)?px(98):px(75);
+            const int ih=std::max(1,std::min(inner/2,avail-noteMin));
+            place(caption,m,m,inner,capH);
+            const int imageY=m+capH+gap;
+            place(image,(width-ih*2)/2,imageY,ih*2,ih);
+            int edge=imageY+ih+gap;
             if(nav) {
                 const int cell=px(91);
                 place(artBack,m,edge,cell,bar);
@@ -173,8 +227,7 @@ class AtlasDialog final : public ReadingDialog {
                 place(artNext,width-m-cell,edge,cell,bar);
                 edge+=nav;
             }
-            place(caption,m,edge,inner,capH);
-            place(note,m,edge+gap+capH,inner,avail-ih);
+            place(note,m,edge,inner,avail-ih);
             const int y=height-m-bar,w=(inner-3*gap)/4;
             place(back,m,y,w,bar);place(forward,m+w+gap,y,w,bar);
             place(read,m+2*(w+gap),y,w,bar);place(closeBtn,m+3*(w+gap),y,inner-3*(w+gap),bar);

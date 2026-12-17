@@ -48,6 +48,10 @@ function Wait-For([scriptblock]$query,[string]$label,[int]$timeout=6000){
 }
 function Control([IntPtr]$parent,[int]$id){
  $child=$desktop.Child($parent,$id)
+ if($child -eq [IntPtr]::Zero){
+  $folio=$desktop.Child($parent,2377)
+  if($folio -ne [IntPtr]::Zero){$child=$desktop.Child($folio,$id)}
+ }
  if($child -eq [IntPtr]::Zero){throw "Missing control $id"}
  return $child
 }
