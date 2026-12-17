@@ -4,7 +4,7 @@ Pembaca Alkitab desktop Windows x64 berbasis C++17 dan Win32. Tata letaknya meng
 
 ## Build lokal
 
-Pasang Visual Studio 2022 Build Tools dengan workload C++ desktop dan Windows SDK. Dari folder repo, jalankan `build-win.bat`, lalu buka `build\Alkitab-Klasik.exe`. Clone ini hanya membawa data demo sintetis, bukan teks Alkitab. Utilitas `package-preview.ps1` mensyaratkan data AYT, AGS, dan WEB yang disiapkan secara terpisah; utilitas tersebut tidak mengambil data dari internet.
+Pasang Visual Studio 2022 Build Tools dengan workload C++ desktop dan Windows SDK. Dari folder repo, jalankan `build-win.bat`, lalu buka `build\Alkitab-Klasik.exe`. Clone ini hanya membawa data demo sintetis, bukan teks Alkitab. Untuk memuat edisi yang sama dengan preview, ikuti [panduan data edisi](docs/DATA-SETUP.md). Utilitas `package-preview.ps1` mensyaratkan data AYT, AGS, dan WEB yang disiapkan secara terpisah; utilitas tersebut tidak mengambil data dari internet.
 
 ## Data edisi
 
@@ -16,3 +16,7 @@ Taruh satu atau beberapa file `ayt.tsv`, `ags.tsv`, atau `web.tsv` di folder `da
 - Lihat [data/NOTICES.txt](data/NOTICES.txt) untuk atribusi dan sumber rilis. TB/TB2 tidak termasuk.
 
 `tests/reader_tests.cpp` bisa dijalankan dengan toolchain C++17 dan tidak memerlukan edisi asli. Tes UI dan validasi korpus memerlukan tiga TSV sumber tadi. Publikasi kode di GitHub tidak mengubah ketentuan masing-masing teks.
+
+Checklist uji Windows: [docs/qa-checklist.md](docs/qa-checklist.md).
+
+Setelah edisi disiapkan, jalankan `pwsh -NoProfile -File tests/run-qa.ps1` untuk rangkaian QA lokal. Tambahkan `-DemoOnly` untuk cek build sumber tanpa seluruh edisi.

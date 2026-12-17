@@ -48,7 +48,7 @@ struct Book { std::wstring name; bool newer=false; std::vector<Chapter> chapters
 struct Position { int book=-1; int chapter=-1; int verse=0; };
 struct Mark { Position at; std::wstring title; };
 struct Span { LONG start, end; size_t index; };
-struct Ref { bool valid=false; int book=-1; int chapter=0; int first=0; int last=0; };
+struct Ref { bool valid=false; int book=-1; int chapter=0; int first=0; int last=0; int lastChapter=0; };
 
 std::wstring trim(std::wstring s) {
     size_t a=0,b=s.size();
@@ -89,6 +89,22 @@ void applyDpiAwareness() {
         // If a manifest already selected a DPI context this call may be denied; leave that context alone.
         fn(reinterpret_cast<HANDLE>(static_cast<INT_PTR>(-4)));
     } else SetProcessDPIAware();
+}
+RECT workArea(HMONITOR monitor) {
+    MONITORINFO info{};
+    info.cbSize=sizeof(info);
+    if(monitor&&GetMonitorInfoW(monitor,&info)) return info.rcWork;
+    RECT fallback{0,0,1080,690};
+    SystemParametersInfoW(SPI_GETWORKAREA,0,&fallback,0);
+    return fallback;
+}
+int areaSpan(LONG start,LONG end,int fallback) {
+    const auto span=static_cast<long long>(end)-start;
+    return span>0?static_cast<int>(std::min(span,32767LL)):fallback;
+}
+int areaOrigin(LONG wanted,LONG start,LONG end,int extent) {
+    const long long lo=start, hi=std::max(lo,static_cast<long long>(end)-extent);
+    return static_cast<int>(std::clamp(static_cast<long long>(wanted),lo,hi));
 }
 void solid(HDC dc,RECT rect,COLORREF color) {
     SetDCBrushColor(dc,color);
@@ -214,10 +230,11 @@ private:
     std::vector<Position> history;
     Position at;
     size_t currentMatch=0;
+    int matchScope=0, matchBook=-1, matchChapter=-1;
     int selectedUntil=0;
     int textPt=13;
     UINT dpi=96;
-    bool rich=false,showNew=false,showingResults=false,syncing=false;
+    bool rich=false,showNew=false,showingResults=false,syncing=false,searchHadAction=false;
 
     int px(int n) const { return MulDiv(n,static_cast<int>(dpi),96); }
     HWND child(const wchar_t* cls,const wchar_t* title,DWORD style,UINT id=0,DWORD ex=0) {
@@ -247,13 +264,20 @@ private:
             case WM_DPICHANGED: {
                 dpi=std::clamp(static_cast<UINT>(HIWORD(w)),96u,480u);
                 auto r=reinterpret_cast<const RECT*>(l);
-                SetWindowPos(window,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,
-                    SWP_NOACTIVATE|SWP_NOZORDER);
+                if(r) {
+                    const RECT area=workArea(MonitorFromRect(r,MONITOR_DEFAULTTONEAREST));
+                    const int width=std::min(areaSpan(r->left,r->right,1),areaSpan(area.left,area.right,1080));
+                    const int height=std::min(areaSpan(r->top,r->bottom,1),areaSpan(area.top,area.bottom,690));
+                    SetWindowPos(window,nullptr,areaOrigin(r->left,area.left,area.right,width),
+                        areaOrigin(r->top,area.top,area.bottom,height),width,height,SWP_NOACTIVATE|SWP_NOZORDER);
+                }
                 makeFonts(); makeIcons(); layout(); return 0;
             }
             case WM_GETMINMAXINFO: {
                 auto info=reinterpret_cast<MINMAXINFO*>(l);
-                info->ptMinTrackSize.x=px(695); info->ptMinTrackSize.y=px(420);
+                const RECT area=workArea(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST));
+                info->ptMinTrackSize.x=std::min(px(695),areaSpan(area.left,area.right,1080));
+                info->ptMinTrackSize.y=std::min(px(420),areaSpan(area.top,area.bottom,690));
                 return 0;
             }
             case WM_COMMAND: command(LOWORD(w),HIWORD(w)); return 0;
@@ -459,8 +483,11 @@ private:
         const int chapterX=bookX+bookWidth+gap;
         const int readingX=chapterX+chapterWidth+gap;
         const int readingWidth=w-readingX-m;
-        int yTop=px(54), topList=px(102), ySearch=h-px(57), topBottom=ySearch-gap;
-        for(size_t i=0;i<buttons.size();++i) resize(buttons[i],m+static_cast<int>(i)*px(65),px(4),px(62),px(36));
+        const bool wrapSearch=w<px(570);
+        const int yTop=px(54), topList=px(102), ySearch=h-px(wrapSearch?85:57), topBottom=ySearch-gap;
+        const int buttonStep=std::min(px(65),std::max(3,(w-2*m)/static_cast<int>(buttons.size())));
+        for(size_t i=0;i<buttons.size();++i)
+            resize(buttons[i],m+static_cast<int>(i)*buttonStep,px(4),std::min(px(62),buttonStep-2),px(36));
         resize(editionLabel,w-px(246),yTop+px(4),px(38),px(20));
         resize(edition,w-px(204),yTop,px(196),px(188));
         resize(booksLabel,bookX,yTop,px(100),px(20));
@@ -482,17 +509,24 @@ private:
             box.left+=px(13); box.right-=px(14); box.top+=px(8); box.bottom-=px(4);
             SendMessageW(reader,EM_SETRECT,0,reinterpret_cast<LPARAM>(&box));
         }
-        int qX=m+px(45), allW=px(101), nextW=px(29), btnW=px(64), cbW=px(139);
-        int allX=w-m-allW,nX=allX-gap-nextW,pX=nX-gap-nextW,btnX=pX-gap-btnW,scopeX=btnX-gap-cbW;
+        const int qX=m+px(45), packed=w-2*m;
+        const int allW=wrapSearch?std::min(px(101),std::max(1,packed/4)):px(101);
+        const int nextW=wrapSearch?std::min(px(29),std::max(1,packed/11)):px(29);
+        const int btnW=wrapSearch?std::min(px(64),std::max(1,packed/6)):px(64);
+        const int allX=w-m-allW,nX=allX-gap-nextW,pX=nX-gap-nextW,btnX=pX-gap-btnW;
+        const int scopeX=wrapSearch?m:btnX-gap-px(139);
+        const int cbW=wrapSearch?btnX-gap-scopeX:px(139);
+        const int controlY=ySearch+(wrapSearch?px(28):0);
         resize(searchLabel,m,ySearch,px(41),px(25));
-        resize(query,qX,ySearch,scopeX-gap-qX,px(25));
-        resize(scope,scopeX,ySearch,cbW,px(112));
-        resize(searchButton,btnX,ySearch,btnW,px(25));
-        resize(findPrevious,pX,ySearch,nextW,px(25));
-        resize(findNext,nX,ySearch,nextW,px(25));
-        resize(searchAll,allX,ySearch,allW,px(25));
-        resize(status,m,h-px(22),w-px(151),px(22));
-        resize(source,w-px(145),h-px(22),px(136),px(22));
+        resize(query,qX,ySearch,wrapSearch?w-m-qX:scopeX-gap-qX,px(25));
+        resize(scope,scopeX,controlY,cbW,px(112));
+        resize(searchButton,btnX,controlY,btnW,px(25));
+        resize(findPrevious,pX,controlY,nextW,px(25));
+        resize(findNext,nX,controlY,nextW,px(25));
+        resize(searchAll,allX,controlY,allW,px(25));
+        const int sourceX=w-px(145);
+        resize(status,m,h-px(22),sourceX-m-gap,px(22));
+        resize(source,sourceX,h-px(22),px(136),px(22));
         InvalidateRect(window,nullptr,FALSE);
     }
     void locateData() {
@@ -500,18 +534,10 @@ private:
         DWORD len=GetModuleFileNameW(nullptr,path.data(),static_cast<DWORD>(path.size()));
         if(len==0||len>=path.size()) return;
         path.resize(len);
-        fs::path p=fs::path(path).parent_path();
-        // The installed/portable folder wins; ancestors support in-tree development builds.
-        for(int i=0;i<5&&!p.empty();++i) {
-            std::error_code ec;
-            if(fs::is_directory(p/L"data",ec)) {
-                for(const auto& e:editions) {
-                    ec.clear();
-                    if(fs::is_regular_file(p/L"data"/e.file,ec)) { dataDir=p/L"data"; return; }
-                }
-            }
-            fs::path next=p.parent_path(); if(next==p) break; p=next;
-        }
+        // The portable package owns its data. Do not silently read another app's ancestor folder.
+        fs::path sibling=fs::path(path).parent_path()/L"data";
+        std::error_code ec;
+        if(fs::is_directory(sibling,ec)&&!ec) dataDir=std::move(sibling);
     }
     void initEditions() {
         if(!dataDir.empty()) for(const auto& e:editions) {
@@ -533,7 +559,14 @@ private:
         int choice=0;
         for(int i=0;i<static_cast<int>(available.size());++i) if(preferred==available[i]->label) { choice=i; break; }
         SendMessageW(edition,CB_SETCURSEL,choice,0);
-        if(!switchEdition(choice,true)) setStatus(L"Edisi gagal dibuka. Periksa berkas atau pilih edisi lain.");
+        if(!switchEdition(choice,true)) {
+            SendMessageW(edition,CB_SETCURSEL,static_cast<WPARAM>(-1),0);
+            SetWindowTextW(passage,L"  Edisi belum dibuka");
+            SetWindowTextW(source,L"TANPA DATA");
+            SetWindowTextW(reader,L"Edisi ini gagal dibuka.\r\n\r\nPeriksa berkas dalam folder data atau pilih edisi lain.");
+        } else if(preferred!=available[choice]->label&&!available[choice]->demo) {
+            setStatus(preferred+L" tidak tersedia dalam paket ini · dibuka "+available[choice]->label);
+        }
     }
     static bool isNewBook(const std::wstring& name,bool inherited) {
         static const std::array<const wchar_t*,33> markers={
@@ -576,7 +609,7 @@ private:
         const Edition* want=available[choice];
         const std::wstring oldBook=at.book>=0&&at.book<static_cast<int>(books.size())?books[at.book].name:L"";
         const auto oldChapter=currentChapter();
-        int chap=oldChapter?oldChapter->number:1, verse=at.verse;
+        int chap=oldChapter?oldChapter->number:1, verse=at.verse, topVerse=firstVisibleVerse();
         bible::Data candidate;
         try { candidate=bible::load(dataDir/want->file); }
         catch(...) { candidate.verses.clear(); }
@@ -589,7 +622,9 @@ private:
             return false;
         }
         data=std::move(candidate); active=want;
-        history.clear(); marks.clear(); matches.clear(); currentMatch=0;
+        history.clear(); marks.clear();
+        searchHadAction=false;
+        clearSearchResults(true);
         index();
         const bool hasOld=std::any_of(books.begin(),books.end(),[](const Book& b){ return !b.newer; });
         const bool hasNew=std::any_of(books.begin(),books.end(),[](const Book& b){ return b.newer; });
@@ -602,6 +637,7 @@ private:
             if(!settings.empty()) {
                 chap=static_cast<int>(GetPrivateProfileIntW(L"reader",L"chapter",1,settings.c_str()));
                 verse=static_cast<int>(GetPrivateProfileIntW(L"reader",L"verse",0,settings.c_str()));
+                topVerse=static_cast<int>(GetPrivateProfileIntW(L"reader",L"topVerse",0,settings.c_str()));
             }
         }
         int originalChapter=chap;
@@ -619,6 +655,7 @@ private:
         if(!bookFound||!chapterFound||!verseFound) verse=0;
         at={-1,-1,0}; showNew=books[b].newer;
         resultView(false); rebuildBooks(); jump(b,c,verse,0,false);
+        if(bookFound&&chapterFound) scrollToVerse(topVerse);
         if(active->demo) setStatus(L"Mode demo · bukan teks Alkitab.");
         else if(!target.empty()&&!bookFound)
             setStatus(target+L" tidak tersedia di "+active->label+L" · dibuka "+headingText());
@@ -649,9 +686,14 @@ private:
             SendMessageW(chaptersBox,LB_ADDSTRING,0,reinterpret_cast<LPARAM>(n.c_str()));
         }
     }
-    void jump(int b,int c,int verse=0,int last=0,bool remember=true) {
+    void jump(int b,int c,int verse=0,int last=0,bool remember=true,bool fromMatches=false) {
         if(b<0||b>=static_cast<int>(books.size())||c<0||c>=static_cast<int>(books[b].chapters.size())) return;
         const bool changed=b!=at.book||c!=at.chapter;
+        if(changed&&!fromMatches&&!matches.empty()&&
+            ((matchScope>=1&&b!=matchBook)||(matchScope>=2&&c!=matchChapter))) {
+            clearSearchResults(true);
+            searchHadAction=false;
+        }
         if(remember&&changed&&at.book>=0&&at.chapter>=0) {
             history.push_back(at); if(history.size()>30) history.erase(history.begin());
         }
@@ -728,14 +770,26 @@ private:
         SendMessageW(reader,WM_SETREDRAW,TRUE,0);
         InvalidateRect(reader,nullptr,TRUE);
     }
-    static bool parseNumber(const std::wstring& s,size_t& pos,int& val) {
-        while(pos<s.size()&&std::iswspace(s[pos])) ++pos;
-        size_t start=pos; val=0;
-        while(pos<s.size()&&s[pos]>=L'0'&&s[pos]<=L'9') {
-            if(pos-start>=4) return false;
-            val=val*10+static_cast<int>(s[pos++]-L'0');
-        }
-        return start!=pos&&val>0;
+    int firstVisibleVerse() const {
+        if(spans.empty()||!reader) return 0;
+        const LRESULT top=SendMessageW(reader,EM_GETFIRSTVISIBLELINE,0,0);
+        if(top<0) return 0;
+        const LRESULT position=SendMessageW(reader,EM_LINEINDEX,static_cast<WPARAM>(top),0);
+        if(position<0) return 0;
+        auto found=std::upper_bound(spans.begin(),spans.end(),position,
+            [](LRESULT p,const Span& verse){ return p<verse.start; });
+        if(found!=spans.begin()) --found;
+        return data.verses[found->index].number;
+    }
+    void scrollToVerse(int verse) {
+        if(verse<=0||spans.empty()||!reader) return;
+        auto it=std::find_if(spans.begin(),spans.end(),
+            [&](const Span& s){ return data.verses[s.index].number==verse; });
+        if(it==spans.end()) return;
+        const LRESULT target=rich?SendMessageW(reader,EM_EXLINEFROMCHAR,0,it->start):
+            SendMessageW(reader,EM_LINEFROMCHAR,static_cast<WPARAM>(it->start),0);
+        const LRESULT current=SendMessageW(reader,EM_GETFIRSTVISIBLELINE,0,0);
+        if(target>=0&&current>=0&&target!=current) SendMessageW(reader,EM_LINESCROLL,0,target-current);
     }
     int bookName(const std::wstring& raw) const {
         const std::wstring key=compact(raw);
@@ -772,65 +826,98 @@ private:
         return only;
     }
     Ref referenceQuery(const std::wstring& s) const {
-        Ref r;
-        size_t split=s.size();
-        for(size_t i=1;i<s.size();++i)
-            if(s[i]>=L'0'&&s[i]<=L'9'&&!(s[i-1]>=L'0'&&s[i-1]<=L'9')) { split=i; break; }
-        if(split==s.size()) return r;
-        r.book=bookName(trim(s.substr(0,split)));
-        if(r.book<0) return r;
-        size_t pos=split;
-        if(!parseNumber(s,pos,r.chapter)) return r;
-        auto space=[&](){while(pos<s.size()&&std::iswspace(s[pos])) ++pos;};
-        space();
-        if(pos<s.size()&&(s[pos]==L':'||s[pos]==L'.')) {
-            ++pos;
-            if(!parseNumber(s,pos,r.first)) return r;
-            r.last=r.first;
-            space();
-            if(pos<s.size()&&(s[pos]==L'-'||s[pos]==L'–')) {
-                ++pos;
-                if(!parseNumber(s,pos,r.last)||r.last<r.first) return r;
-                space();
-            }
-        }
-        r.valid=pos==s.size();
-        return r;
+        bible::detail::Ref parsed;
+        if(!bible::detail::parse_ref(s,parsed)) return {};
+        int b=bookName(parsed.book);
+        if(b<0) b=bookName(parsed.key);
+        return {b>=0,b,parsed.chapter,parsed.first,parsed.first?parsed.last:0,parsed.last_chapter};
     }
     void focusFind() {
         SetFocus(query); SendMessageW(query,EM_SETSEL,0,-1);
+    }
+    void clearSearchResults(bool leaveList) {
+        matches.clear(); currentMatch=0;
+        matchScope=0; matchBook=-1; matchChapter=-1;
+        if(results&&SendMessageW(results,LB_GETCOUNT,0,0)>0) SendMessageW(results,LB_RESETCONTENT,0,0);
+        if(leaveList&&showingResults) {
+            const HWND focused=GetFocus();
+            const bool leavingFocusedPane=focused==results||focused==closeResults||focused==openResultButton;
+            resultView(false);
+            if(leavingFocusedPane) SetFocus(query);
+        } else {
+            EnableWindow(findPrevious,FALSE); EnableWindow(findNext,FALSE);
+        }
+    }
+    void searchEdited() {
+        const bool announce=searchHadAction||showingResults||!matches.empty();
+        clearSearchResults(true);
+        searchHadAction=false;
+        if(announce&&active) setStatus(L"Pencarian berubah. Tekan Enter atau tombol Cari.");
     }
     void find(bool all) {
         if(!active) { setStatus(L"Tidak ada edisi aktif untuk dicari."); return; }
         wchar_t buffer[281]{};
         GetWindowTextW(query,buffer,281);
         std::wstring q=trim(buffer);
-        if(q.empty()) { setStatus(L"Ketik referensi atau kata yang ingin dicari."); focusFind(); return; }
-        matches.clear(); currentMatch=0;
+        clearSearchResults(false);
+        searchHadAction=true;
+        if(q.empty()) {
+            resultView(false); setStatus(L"Ketik referensi atau kata yang ingin dicari."); focusFind(); return;
+        }
         Ref direct=referenceQuery(q);
+        const bool crossesChapters=direct.valid&&direct.chapter!=direct.lastChapter;
         if(direct.valid) {
             const auto& cs=books[direct.book].chapters;
-            auto it=std::find_if(cs.begin(),cs.end(),[&](const Chapter& c){return c.number==direct.chapter;});
-            resultView(false);
-            if(it==cs.end()) { setStatus(L"Pasal itu tidak ada di edisi yang sedang dibaca."); return; }
-            if(direct.first&&std::none_of(it->indexes.begin(),it->indexes.end(),[&](size_t i){return data.verses[i].number==direct.first;})) {
-                setStatus(L"Ayat itu tidak ada di pasal ini."); return;
+            auto lookup=[&](int c){ return std::find_if(cs.begin(),cs.end(),[&](const Chapter& one){ return one.number==c; }); };
+            auto start=lookup(direct.chapter);
+            auto end=crossesChapters?lookup(direct.lastChapter):start;
+            auto noteMissing=[&](const std::wstring& message) {
+                resultView(false); setStatus(message+L" di "+active->label+L"."); SetFocus(query);
+            };
+            if(start==cs.end()||end==cs.end()) {
+                const int missing=start==cs.end()?direct.chapter:direct.lastChapter;
+                noteMissing(L"Pasal "+books[direct.book].name+L" "+std::to_wstring(missing)+L" tidak ada");
+                return;
             }
-            jump(direct.book,static_cast<int>(it-cs.begin()),direct.first,direct.last);
-            setStatus(L"Dibuka: "+q+L" · "+active->label);
-            return;
+            auto hasVerse=[&](const Chapter& ch,int number){
+                return number<=0||std::any_of(ch.indexes.begin(),ch.indexes.end(),[&](size_t i){ return data.verses[i].number==number; });
+            };
+            const bool firstPresent=hasVerse(*start,direct.first);
+            const bool lastPresent=hasVerse(*end,direct.last);
+            if(!firstPresent||!lastPresent) {
+                const int ch=firstPresent?direct.lastChapter:direct.chapter;
+                const int verse=firstPresent?direct.last:direct.first;
+                noteMissing(L"Ayat "+books[direct.book].name+L" "+std::to_wstring(ch)+L":"+std::to_wstring(verse)+L" tidak ada");
+                return;
+            }
+            if(!crossesChapters) {
+                jump(direct.book,static_cast<int>(start-cs.begin()),direct.first,direct.last);
+                setStatus(L"Dibuka: "+q+L" · "+active->label);
+                return;
+            }
         }
-        try { matches=bible::search(data,q); }
-        catch(...) { setStatus(L"Pencarian tidak bisa dilanjutkan."); return; }
-        const LRESULT selected=SendMessageW(scope,CB_GETCURSEL,0,0);
+        std::wstring engineQuery=q;
+        if(crossesChapters) {
+            // A single reading pane cannot highlight across chapters; show all requested verses instead.
+            all=true;
+            engineQuery=books[direct.book].name+L" "+std::to_wstring(direct.chapter)+L":"+std::to_wstring(direct.first)
+                +L"-"+std::to_wstring(direct.lastChapter)+L":"+std::to_wstring(direct.last);
+        }
+        try { matches=bible::search(data,engineQuery); }
+        catch(...) {
+            resultView(false); setStatus(L"Pencarian tidak bisa dilanjutkan."); SetFocus(query); return;
+        }
+        const LRESULT selected=crossesChapters?0:SendMessageW(scope,CB_GETCURSEL,0,0);
         matches.erase(std::remove_if(matches.begin(),matches.end(),[&](size_t id) {
             if(id>=locations.size()) return true;
             auto [b,c]=locations[id];
             return b<0||c<0||(selected>=1&&b!=at.book)||(selected>=2&&c!=at.chapter);
         }),matches.end());
         if(matches.empty()) {
-            resultView(false); setStatus(L"Tidak ada ayat yang cocok di cakupan ini."); return;
+            resultView(false); setStatus(L"Tidak ada ayat yang cocok di cakupan ini."); SetFocus(query); return;
         }
+        matchScope=selected>=1?static_cast<int>(selected):0;
+        matchBook=at.book; matchChapter=at.chapter;
         if(!all) { goMatch(0); return; }
         SendMessageW(results,WM_SETREDRAW,FALSE,0);
         SendMessageW(results,LB_RESETCONTENT,0,0);
@@ -862,7 +949,10 @@ private:
         if(id>=locations.size()) return;
         currentMatch=m;
         auto [b,c]=locations[id];
-        jump(b,c,data.verses[id].number);
+        const HWND focused=GetFocus();
+        const bool leavingFocusedPane=showingResults&&(focused==results||focused==openResultButton||focused==closeResults);
+        jump(b,c,data.verses[id].number,0,true,true);
+        if(leavingFocusedPane) SetFocus(reader);
         setStatus(L"Hasil "+std::to_wstring(m+1)+L"/"+std::to_wstring(matches.size())+L" · "+bible::reference(data.verses[id])+L" · "+active->label);
     }
     void moveMatch(int d) {
@@ -925,10 +1015,13 @@ private:
     void fontChange(int change) {
         int next=std::clamp(textPt+change,10,28);
         if(next!=textPt) {
+            const int topVerse=firstVisibleVerse();
             textPt=next;
             DWORD a=0,b=0;
             SendMessageW(reader,EM_GETSEL,reinterpret_cast<WPARAM>(&a),reinterpret_cast<LPARAM>(&b));
-            makeFonts(); render(); SendMessageW(reader,EM_SETSEL,a,b); SendMessageW(reader,EM_SCROLLCARET,0,0);
+            makeFonts(); render(); SendMessageW(reader,EM_SETSEL,a,b);
+            if(topVerse>0) scrollToVerse(topVerse);
+            else SendMessageW(reader,EM_SCROLLCARET,0,0);
         }
         setStatus(L"Ukuran huruf: "+std::to_wstring(textPt)+L" pt");
     }
@@ -964,10 +1057,12 @@ private:
         fs::create_directories(settings.parent_path(),ec);
         if(ec) return;
         const std::wstring chapter=std::to_wstring(currentChapter()->number), verse=std::to_wstring(at.verse), size=std::to_wstring(textPt);
+        const std::wstring topVerse=std::to_wstring(firstVisibleVerse());
         WritePrivateProfileStringW(L"reader",L"edition",active->label,settings.c_str());
         WritePrivateProfileStringW(L"reader",L"book",books[at.book].name.c_str(),settings.c_str());
         WritePrivateProfileStringW(L"reader",L"chapter",chapter.c_str(),settings.c_str());
         WritePrivateProfileStringW(L"reader",L"verse",verse.c_str(),settings.c_str());
+        WritePrivateProfileStringW(L"reader",L"topVerse",topVerse.c_str(),settings.c_str());
         WritePrivateProfileStringW(L"reader",L"font",size.c_str(),settings.c_str());
     }
     void about() {
@@ -980,6 +1075,8 @@ private:
         if(syncing) return;
         switch(id) {
             case ID_EDITION: if(notification==CBN_SELCHANGE) switchEdition(static_cast<int>(SendMessageW(edition,CB_GETCURSEL,0,0)),false); break;
+            case ID_QUERY: if(notification==EN_CHANGE) searchEdited(); break;
+            case ID_SCOPE: if(notification==CBN_SELCHANGE) searchEdited(); break;
             case ID_OLD: case ID_NEW:
                 if(notification==BN_CLICKED) {
                     showNew=id==ID_NEW; rebuildBooks();
@@ -1036,13 +1133,21 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR,int show) {
     wc.hbrBackground=nullptr; wc.lpszClassName=key;
     if(!RegisterClassExW(&wc)) return 1;
     Reader app(inst);
-    RECT desk{}; SystemParametersInfoW(SPI_GETWORKAREA,0,&desk,0);
-    const int w=std::max(690,std::min(1080,static_cast<int>(desk.right-desk.left)-70));
-    const int h=std::max(413,std::min(690,static_cast<int>(desk.bottom-desk.top)-50));
     HWND win=CreateWindowExW(WS_EX_CONTROLPARENT,key,L"Alkitab Klasik",
         WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN|WS_CLIPSIBLINGS,
-        CW_USEDEFAULT,CW_USEDEFAULT,w,h,nullptr,nullptr,inst,&app);
+        CW_USEDEFAULT,CW_USEDEFAULT,1080,690,nullptr,nullptr,inst,&app);
     if(!win) return 2;
+    const int dpi=static_cast<int>(windowDpi(win));
+    const RECT area=workArea(MonitorFromWindow(win,MONITOR_DEFAULTTONEAREST));
+    const int workW=areaSpan(area.left,area.right,1080),workH=areaSpan(area.top,area.bottom,690);
+    const int minW=std::min(MulDiv(695,dpi,96),workW),minH=std::min(MulDiv(420,dpi,96),workH);
+    const int maxW=std::max(minW,workW-MulDiv(30,dpi,96)),maxH=std::max(minH,workH-MulDiv(30,dpi,96));
+    const int preferredW=std::clamp(MulDiv(1080,dpi,96),minW,maxW);
+    const int preferredH=std::clamp(MulDiv(690,dpi,96),minH,maxH);
+    RECT first{};
+    if(GetWindowRect(win,&first)) SetWindowPos(win,nullptr,
+        areaOrigin(first.left,area.left,area.right,preferredW),
+        areaOrigin(first.top,area.top,area.bottom,preferredH),preferredW,preferredH,SWP_NOACTIVATE|SWP_NOZORDER);
     ShowWindow(win,show); UpdateWindow(win);
     MSG msg{};
     BOOL rc;

@@ -1,0 +1,43 @@
+param([switch]$DemoOnly, [string]$PythonPath)
+$ErrorActionPreference='Stop'
+$root=Split-Path -Parent $PSScriptRoot
+$shell=[Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+function Run([string]$Label,[scriptblock]$RunCommand) {
+ Write-Output "=== $Label ==="
+ & $RunCommand
+ if($LASTEXITCODE -ne 0){throw "Failed: $Label ($LASTEXITCODE)"}
+}
+Push-Location -LiteralPath $root
+try {
+ Run 'Reader core' {& .\tests\test-reader.bat}
+ if(!$DemoOnly){
+  Run 'Build Windows' {& .\build-win.bat}
+  Run 'Pinned corpora' {& .\tests\test-editions.bat}
+  $archive=Join-Path $root 'build\Alkitab-Klasik-QA.zip'
+  Run 'Package integrity' {& $shell -NoProfile -File .\tests\package-smoke.ps1}
+  Run 'Package for native smoke' {& $shell -NoProfile -File .\package-preview.ps1 -OutputPath $archive}
+  Run 'Native UI from portable package' {& $shell -NoProfile -File .\tests\portable-regression.ps1 -Archive $archive}
+  Run 'Native reader UX' {& $shell -NoProfile -File .\tests\ui-ux-extra.ps1}
+  Run 'Window geometry' {& $shell -NoProfile -File .\tests\geometry-smoke.ps1}
+ } else { Run 'Clean source demo build' {& $shell -NoProfile -File .\tests\clean-source-smoke.ps1} }
+ $runtime=$null
+ $pyArgs=@()
+ if($PythonPath){
+  $runtime=(Resolve-Path -LiteralPath $PythonPath).Path
+  & $runtime -c 'import sys; sys.exit(sys.version_info < (3,10))'
+  if($LASTEXITCODE -ne 0) {throw 'Specified Python must be at least 3.10.'}
+ } else {
+  foreach($name in @('py','python')){
+   $exe=Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
+   if(!$exe){continue}
+   $tryArgs=@()
+   if($name -eq 'py'){$tryArgs=@('-3')}
+   try {
+    & $exe.Source @tryArgs -c 'import sys; sys.exit(sys.version_info < (3,10))' 2>$null
+    if($LASTEXITCODE -eq 0){$runtime=$exe.Source;$pyArgs=$tryArgs;break}
+   } catch { continue }
+  }
+ }
+ if($runtime){Run 'Importer fixtures' {& $runtime @pyArgs -B .\tests\test_prepare_editions.py -v}}
+ else {Write-Output 'Python 3.10+ not available: use -PythonPath to run importer fixtures.'}
+} finally {Pop-Location}

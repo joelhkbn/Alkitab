@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cwctype>
@@ -42,6 +43,7 @@ inline std::wstring_view trim(std::wstring_view s) {
 inline wchar_t lower(wchar_t c) {
     if ((c >= L'A' && c <= L'Z') || (c >= L'\u00c0' && c <= L'\u00d6') ||
         (c >= L'\u00d8' && c <= L'\u00de')) return static_cast<wchar_t>(c + 32);
+    if (c < 128) return c;
     return static_cast<wchar_t>(std::towlower(c));
 }
 
@@ -63,7 +65,7 @@ inline std::wstring book_key(std::wstring_view in) {
     for (auto c : folded) if (c != L' ' && c != L'.' && c != L'-') key += c;
     // Each row begins with the stable Indonesian canonical key.
     static constexpr std::wstring_view aliases[] = {
-        L"kejadian kej gen genesis", L"keluaran kel exo exodus",
+        L"kejadian kej ge gen genesis", L"keluaran kel ex exo exodus",
         L"imamat im lev leviticus", L"bilangan bil num numbers",
         L"ulangan ul deut deuteronomy", L"yosua yos josh joshua",
         L"hakimhakim hak judg judges", L"rut ruth",
@@ -71,7 +73,7 @@ inline std::wstring book_key(std::wstring_view in) {
         L"1tawarikh 1taw 1chr 1chronicles", L"2tawarikh 2taw 2chr 2chronicles",
         L"ezra ezr", L"nehemia neh nehemiah", L"ester est esther",
         L"ayub ayb job", L"mazmur mzm maz ps psa psalm psalms",
-        L"amsal ams amsall prov proverbs", L"pengkhotbah pkh pengk eccl ecclesiastes",
+        L"amsal ams pro prov proverbs", L"pengkhotbah pkh pengk eccl ecclesiastes",
         L"kidungagung kid kidung song songofsongs songofsolomon",
         L"yesaya yes isa isaiah", L"yeremia yer jer jeremiah",
         L"ratapan rat lam lamentations", L"yehezkiel yeh ezek ezekiel",
@@ -80,16 +82,16 @@ inline std::wstring book_key(std::wstring_view in) {
         L"mikha mik mic micah", L"nahum nah",
         L"habakuk hab habakkuk", L"zefanya zef zeph zephaniah",
         L"hagai hag haggai", L"zakharia zakaria zak zakh zech zechariah", L"maleakhi mal malachi",
-        L"matius mat matt matthew", L"markus mrk mark", L"lukas luk luke",
-        L"yohanes yoh jhn john", L"kisahpararasul kis kisah acts",
-        L"roma rom romans", L"1korintus 1kor 1cor", L"2korintus 2kor 2cor",
+        L"matius mat mt matt matthew", L"markus mrk mk mar mark", L"lukas luk lk luke",
+        L"yohanes yoh joh jn jhn john", L"kisahpararasul kis kisah acts",
+        L"roma rom rm romans", L"1korintus 1kor 1co 1cor 1corinthians", L"2korintus 2kor 2co 2cor 2corinthians",
         L"galatia gal galatians", L"efesus ef eph ephesians",
         L"filipi flp phil philippians", L"kolose kol col colossians",
-        L"1tesalonika 1tes 1thess", L"2tesalonika 2tes 2thess",
-        L"1timotius 1tim", L"2timotius 2tim", L"titus tit",
+        L"1tesalonika 1tes 1th 1thess 1thessalonians", L"2tesalonika 2tes 2th 2thess 2thessalonians",
+        L"1timotius 1tim 1timothy", L"2timotius 2tim 2timothy", L"titus tit",
         L"filemon flm phlm philemon", L"ibrani ibr heb hebrews",
-        L"yakobus yak jas james", L"1petrus 1ptr 1pet", L"2petrus 2ptr 2pet",
-        L"1yohanes 1yoh 1john", L"2yohanes 2yoh 2john", L"3yohanes 3yoh 3john",
+        L"yakobus yak jas james", L"1petrus 1ptr 1pe 1pet 1peter", L"2petrus 2ptr 2pe 2pet 2peter",
+        L"1yohanes 1yoh 1jn 1john", L"2yohanes 2yoh 2jn 2john", L"3yohanes 3yoh 3jn 3john",
         L"yudas yud jude", L"wahyu why rev revelation",
     };
     for (const auto row : aliases) {
@@ -146,8 +148,9 @@ inline bool read_positive(std::wstring_view& s, int& out) {
     s = trim(s);
     out = 0;
     if (s.empty() || !digit(s.front())) return false;
+    unsigned digits = 0;
     while (!s.empty() && digit(s.front())) {
-        if (out > 99) return false;
+        if (++digits > 3) return false;
         out = out * 10 + (s.front() - L'0');
         s.remove_prefix(1);
     }
@@ -164,29 +167,64 @@ struct Ref {
     int chapter = 0;
     int first = 0;
     int last = 999;
+    int last_chapter = 0;
+    std::wstring book;
 };
+
+inline bool dash(wchar_t c) {
+    return c == L'-' || c == L'\u2011' || c == L'\u2012' ||
+           c == L'\u2013' || c == L'\u2014' || c == L'\u2212';
+}
+
+inline bool read_word(std::wstring_view& s, std::wstring_view word) {
+    if (s.size() <= word.size() || !space(s[word.size()])) return false;
+    for (std::size_t i = 0; i < word.size(); ++i)
+        if (lower(s[i]) != word[i]) return false;
+    s = trim(s.substr(word.size()));
+    return true;
+}
 
 inline bool parse_ref(std::wstring_view in, Ref& out) {
     in = trim(in);
+    if (in.empty() || in.size() > 4096) return false;
     std::size_t i = 0;
-    while (i < in.size() && digit(in[i])) ++i; // book ordinal
+    while (i < in.size() && digit(in[i])) ++i; // optional numbered-book prefix
     const auto letter_start = i;
     while (i < in.size() && !digit(in[i])) ++i;
     if (i == in.size() || i == letter_start) return false;
-    out.key = book_key(in.substr(0, i));
-    if (out.key.empty()) return false;
+    auto book = trim(in.substr(0, i));
+    if (book.size() > 6 && fold(book.substr(book.size() - 5)) == L"pasal" &&
+        space(book[book.size() - 6])) book = trim(book.substr(0, book.size() - 5));
+    Ref parsed;
+    parsed.book.assign(book);
+    parsed.key = book_key(book);
+    if (parsed.key.empty()) return false;
     auto loc = in.substr(i);
-    if (!read_positive(loc, out.chapter)) return false;
-    if (loc.empty()) return true;
-    if (loc.front() != L':' && loc.front() != L'.') return false;
-    loc.remove_prefix(1);
-    if (!read_positive(loc, out.first)) return false;
-    out.last = out.first;
-    if (loc.empty()) return true;
-    if (loc.front() != L'-' && loc.front() != L'\u2013' && loc.front() != L'\u2014') return false;
-    loc.remove_prefix(1);
-    return read_positive(loc, out.last) && loc.empty() && out.first <= out.last;
+    if (!read_positive(loc, parsed.chapter)) return false;
+    parsed.last_chapter = parsed.chapter;
+    if (!loc.empty()) {
+        if (loc.front() == L':' || loc.front() == L'.') loc.remove_prefix(1);
+        else if (!digit(loc.front()) && !read_word(loc, L"ayat")) return false;
+        if (!read_positive(loc, parsed.first)) return false;
+        parsed.last = parsed.first;
+        if (!loc.empty()) {
+            if (!dash(loc.front())) return false;
+            loc.remove_prefix(1);
+            int tail = 0;
+            if (!read_positive(loc, tail)) return false;
+            if (!loc.empty() && (loc.front() == L':' || loc.front() == L'.')) {
+                loc.remove_prefix(1);
+                parsed.last_chapter = tail;
+                if (!read_positive(loc, parsed.last)) return false;
+            } else parsed.last = tail;
+            if (!loc.empty() || parsed.last_chapter < parsed.chapter ||
+                (parsed.last_chapter == parsed.chapter && parsed.last < parsed.first)) return false;
+        }
+    }
+    out = std::move(parsed);
+    return true;
 }
+
 
 } // namespace detail
 
@@ -202,6 +240,7 @@ inline Data load(const std::filesystem::path& path) {
     if (!file) return {};
     Data data;
     std::set<std::tuple<std::wstring, int, int>> seen;
+    std::wstring prev_book, prev_key;
     std::string line;
     std::uintmax_t bytes = 0;
     bool first = true;
@@ -228,8 +267,11 @@ inline Data load(const std::filesystem::path& path) {
         if (v.book.empty() || v.book.size() > 100 || v.text.empty() ||
             !detail::positive_field(chapter, v.chapter) ||
             !detail::positive_field(number, v.number)) continue;
-        auto key = detail::book_key(v.book);
-        if (key.empty() || !seen.emplace(std::move(key), v.chapter, v.number).second) continue;
+        if (v.book != prev_book) {
+            prev_book = v.book;
+            prev_key = detail::book_key(v.book);
+        }
+        if (prev_key.empty() || !seen.emplace(prev_key, v.chapter, v.number).second) continue;
         data.verses.push_back(std::move(v));
     }
     if (file.bad() || data.verses.empty()) return {};
@@ -258,10 +300,20 @@ inline std::vector<std::size_t> search(const Data& data, const std::wstring& que
             }
             if (ref.key != key) continue;
             known = true;
-            if (ref.chapter == v.chapter && v.number >= ref.first && v.number <= ref.last)
-                matches.push_back(i);
+            if (v.chapter < ref.chapter || v.chapter > ref.last_chapter ||
+                (v.chapter == ref.chapter && v.number < ref.first) ||
+                (v.chapter == ref.last_chapter && v.number > ref.last)) continue;
+            matches.push_back(i);
         }
-        if (known) return matches;
+        if (known) {
+            // Imported verse rows need not have canonical chapter/verse order.
+            std::sort(matches.begin(), matches.end(), [&](std::size_t a, std::size_t b) {
+                const auto& first = data.verses[a];
+                const auto& second = data.verses[b];
+                return std::tie(first.chapter, first.number) < std::tie(second.chapter, second.number);
+            });
+            return matches;
+        }
     }
     for (std::size_t i = 0; i < data.verses.size(); ++i) {
         const auto& v = data.verses[i];

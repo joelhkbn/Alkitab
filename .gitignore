@@ -11,3 +11,5 @@
 /data/*
 !/data/sample.tsv
 !/data/NOTICES.txt
+__pycache__/
+*.py[cod]

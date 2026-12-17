@@ -1,28 +1,58 @@
+param(
+ [string]$BuildDir = (Join-Path $PSScriptRoot 'build'),
+ [string]$OutputPath = (Join-Path $PSScriptRoot 'Alkitab-Klasik-Preview-0.1-Windows-x64.zip')
+)
 $ErrorActionPreference = 'Stop'
-$root = $PSScriptRoot
-$out = Join-Path $root 'Alkitab-Klasik-Preview-0.1-Windows-x64.zip'
-$source = Join-Path $root 'build'
+$source = (Resolve-Path -LiteralPath $BuildDir).Path
+$out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 $entries = @('Alkitab-Klasik.exe','BACA-DULU.txt','data\ayt.tsv','data\ags.tsv','data\web.tsv','data\NOTICES.txt','data\sample.tsv')
+$hashes = @{}
 foreach($file in $entries) {
  $path = Join-Path $source $file
  if(!(Test-Path -LiteralPath $path -PathType Leaf)) {throw "Missing required release file: $file"}
  if((Get-Item -LiteralPath $path).Length -eq 0) {throw "Empty release file: $file"}
+ $hashes[$file.Replace('\','/')] = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+}
+$noticeSource = Join-Path $PSScriptRoot 'data\NOTICES.txt'
+if($hashes['data/NOTICES.txt'] -ne (Get-FileHash -LiteralPath $noticeSource -Algorithm SHA256).Hash) {
+ throw 'Build license notice differs from source; rebuild before packaging.'
+}
+foreach($edition in @('ayt.tsv','ags.tsv','web.tsv')) {
+ $m = [regex]::Match((Get-Content -Raw -LiteralPath $noticeSource), '(?im)^SHA-256\s+' + [regex]::Escape($edition) + ':\s*([a-f0-9]{64})\s*$')
+ if(!$m.Success -or $hashes["data/$edition"] -ne $m.Groups[1].Value) {
+  throw "Release data checksum mismatch: $edition. Restore the pinned edition before packaging."
+ }
 }
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$stream=[IO.File]::Open($out,[IO.FileMode]::Create,[IO.FileAccess]::ReadWrite)
+$tmp = $out + '.tmp-' + [Guid]::NewGuid().ToString('N')
 try {
- $zip=[IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create,$true)
+ $stream=[IO.File]::Open($tmp,[IO.FileMode]::CreateNew,[IO.FileAccess]::ReadWrite)
  try {
-  foreach($file in $entries) {
-   [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $source $file),$file.Replace('\','/'),[IO.Compression.CompressionLevel]::Optimal)
+  $zip=[IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create,$true)
+  try {
+   foreach($file in $entries) {
+    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $source $file),$file.Replace('\','/'),[IO.Compression.CompressionLevel]::Optimal)
+   }
+  } finally {$zip.Dispose()}
+ } finally {$stream.Dispose()}
+ $zip=[IO.Compression.ZipFile]::OpenRead($tmp)
+ try {
+  if($zip.Entries.Count -ne $hashes.Count) {throw 'Archive entry count mismatch'}
+  $seen=@{}
+  foreach($entry in $zip.Entries) {
+   if(!$hashes.ContainsKey($entry.FullName) -or $seen.ContainsKey($entry.FullName)){throw "Unexpected archive entry: $($entry.FullName)"}
+   $seen[$entry.FullName]=$true
+   $input=$entry.Open()
+   try {$hash=(Get-FileHash -InputStream $input -Algorithm SHA256).Hash}
+   finally {$input.Dispose()}
+   if($hash -ne $hashes[$entry.FullName]){throw "Archive data changed: $($entry.FullName)"}
   }
  } finally {$zip.Dispose()}
-} finally {$stream.Dispose()}
-$zip=[IO.Compression.ZipFile]::OpenRead($out)
-try {
- $actual=@($zip.Entries | ForEach-Object FullName)
- if($actual.Count -ne $entries.Count -or (Compare-Object $actual @($entries.ForEach({$_.Replace('\','/')})))) {throw 'Archive contents mismatch'}
-} finally {$zip.Dispose()}
+ if([IO.File]::Exists($out)) { $backup=$tmp + ".previous"; [IO.File]::Replace($tmp,$out,$backup); [IO.File]::Delete($backup) }
+ else { [IO.File]::Move($tmp,$out) }
+} finally {
+ if([IO.File]::Exists($tmp)) {[IO.File]::Delete($tmp)}
+}
 Get-Item -LiteralPath $out | Select-Object Name,Length
 Get-FileHash -LiteralPath $out -Algorithm SHA256 | Select-Object Hash

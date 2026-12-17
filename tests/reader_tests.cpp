@@ -100,13 +100,44 @@ int main() {
                "phrase search is case-insensitive");
         expect(matches(data, L"kata-tidak-ada").empty(), "phrase with no matches returns nothing");
 
+        expect(matches(data, L"Yoh 1 ayat 2") == std::vector<std::wstring>{L"Yohanes 1:2"},
+               "Indonesian ayat separator resolves the requested verse");
+        expect(matches(data, L"Yoh pasal 1 AYAT 2") == std::vector<std::wstring>{L"Yohanes 1:2"},
+               "Indonesian pasal and ayat labels are accepted case-insensitively");
+        expect(matches(data, L"Yoh 1 2") == std::vector<std::wstring>{L"Yohanes 1:2"},
+               "space separator resolves chapter and verse");
+        expect(matches(data, L"Yoh 1:2\u20132:1") ==
+                   (std::vector<std::wstring>{L"Yohanes 1:2", L"Yohanes 1:3", L"Yohanes 2:1"}),
+               "range can cross a chapter and includes both endpoints");
+        expect(matches(data, L"Yoh 1:1\u22123").size() == 3,
+               "Unicode minus works as a pasted range separator");
+        expect(matches(data, L"Yoh 2:1-1:3").empty(), "reversed cross-chapter range is invalid");
+        expect(matches(data, L"Yoh 1:3-1").empty(), "reversed verse range is invalid");
+        expect(matches(data, L"Yoh 1:0002").empty(), "verse numbers are limited to three digits");
+        const bible::Data unsorted{{{L"Yohanes", 2, 1, L"Third"},
+                                    {L"Yohanes", 1, 3, L"Second"},
+                                    {L"Yohanes", 1, 2, L"First"}}, false};
+        expect(matches(unsorted, L"Yoh 1:2-2:1") ==
+                   (std::vector<std::wstring>{L"Yohanes 1:2", L"Yohanes 1:3", L"Yohanes 2:1"}),
+               "references are chronologically sorted even when imported rows are not");
+        const bible::Data aliases{{{L"1 Korintus", 13, 4, L"First"},
+                                  {L"2 Tesalonika", 2, 3, L"Second"},
+                                  {L"Zakharia", 1, 1, L"Third"}}, false};
+        expect(matches(aliases, L"1 Corinthians 13:4").size() == 1,
+               "full English Corinthians name matches Indonesian book index");
+        expect(matches(aliases, L"2 Thessalonians 2:3").size() == 1,
+               "full English Thessalonians name matches Indonesian book index");
+        expect(matches(aliases, L"Zakaria 1:1") == std::vector<std::wstring>{L"Zakharia 1:1"},
+               "alternate Zakharia spelling matches the canonical book");
+
+
         const Fixture malformed{"Yohanes\t0\t3\tInvalid.\nnot-TSV\n"};
         const auto fallback = bible::load(malformed.path);
-        expect(fallback.sample, "entirely malformed data falls back to sample");
+        expect(fallback.sample, "entirely malformed data keeps the default no-edition flag");
         expect(fallback.verses.empty(), "malformed source is not presented as scripture");
 
         const auto missing = bible::load(fixture.path.wstring() + L".not-present");
-        expect(missing.sample, "missing data falls back to sample");
+        expect(missing.sample, "missing data keeps the default no-edition flag");
         expect(missing.verses.empty(), "missing file does not produce scripture in the loader");
     } catch (const std::exception& error) {
         std::cerr << "Test initialization failed: " << error.what() << '\n';
