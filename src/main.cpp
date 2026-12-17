@@ -8,6 +8,7 @@
 #endif
 #include <windows.h>
 #include <commctrl.h>
+#include <commdlg.h>
 #include <objbase.h>
 #include <richedit.h>
 #include <algorithm>
@@ -31,6 +32,8 @@
 #include "result_layout.hpp"
 #include "verse_lists.hpp"
 #include "verse_notes.hpp"
+#include "verse_card_model.hpp"
+#include "verse_card_render.hpp"
 
 namespace fs = std::filesystem;
 
@@ -45,6 +48,7 @@ constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_READ_MODE=1140, ID_
 constexpr UINT ID_PERICOPES=1141;
 constexpr UINT ID_VERSE_NOTE=1150, ID_VERSE_LISTS=1151, ID_EDITION_COMPARE=1152;
 constexpr UINT ID_RELATED=1153, ID_BULK_REFS=1154;
+constexpr UINT ID_VERSE_CARD=1155;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
@@ -469,6 +473,7 @@ bool sameListEntry(const bible::verse_lists::Entry& a,const bible::verse_lists::
 }
 
 #include "study_refs_dialog.hpp"
+#include "verse_card_dialog.hpp"
 
 class VerseListsDialog final : public ReadingDialog {
 public:
@@ -943,6 +948,7 @@ private:
         AppendMenuW(bahan,MF_SEPARATOR,0,nullptr);
         AppendMenuW(bahan,MF_STRING,ID_RELATED,L"Ayat Terkait…");
         AppendMenuW(bahan,MF_STRING,ID_BULK_REFS,L"Kumpulkan Rujukan…");
+        AppendMenuW(bahan,MF_STRING,ID_VERSE_CARD,L"Buat Kartu Ayat…");
         AppendMenuW(help,MF_STRING,ID_ABOUT,L"Tentang & sumber teks");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(file),L"&Alkitab");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(view),L"&Tampilan");
@@ -2325,6 +2331,46 @@ private:
         else if(!panel.outcome.empty()) setStatus(panel.outcome);
         focusIfUseful(before);
     }
+    void verseCard() {
+        if(!active||active->demo) {
+            setStatus(L"Buka edisi Alkitab yang terpasang untuk membuat kartu ayat."); return;
+        }
+        std::vector<size_t> ids;
+        if(!showingResults&&!spans.empty()) {
+            DWORD first=0,last=0;
+            SendMessageW(reader,EM_GETSEL,reinterpret_cast<WPARAM>(&first),reinterpret_cast<LPARAM>(&last));
+            if(first>last) std::swap(first,last);
+            if(first!=last) {
+                for(const auto& span:spans)
+                    if(static_cast<LONG>(last)>span.start&&static_cast<LONG>(first)<span.end) ids.push_back(span.index);
+                if(ids.empty()) {
+                    setStatus(L"Sorot teks ayat, bukan judul perikop, untuk membuat kartu."); return;
+                }
+            } else if(const auto* v=currentExactVerse();v&&v->number==at.verse&&selectedUntil>at.verse) {
+                for(const auto& span:spans) {
+                    const auto& selected=data.verses[span.index];
+                    if(selected.number>=at.verse&&selected.number<=selectedUntil) ids.push_back(span.index);
+                }
+            }
+        }
+        if(ids.empty()) {
+            if(const auto* v=currentExactVerse()) ids.push_back(static_cast<size_t>(v-data.verses.data()));
+        }
+        const auto payload=bible::format_selection_copy(data,ids,active->label);
+        if(!payload) { setStatus(L"Pilih ayat yang tersedia untuk dibuatkan kartu."); return; }
+        const auto separation=payload->text.find(L"\r\n");
+        if(separation==std::wstring::npos) { setStatus(L"Ayat terpilih tidak bisa disiapkan."); return; }
+        auto body=payload->text.substr(separation+2);
+        if(body.size()>bible::verse_card::max_verse_length) {
+            setStatus(L"Teks terlalu panjang untuk satu kartu. Pilih lebih sedikit ayat."); return;
+        }
+        const HWND before=GetFocus();
+        VerseCardDialog panel(instance,window,bible::verse_card::Card{
+            bible::verse_card::presets.front().pixels,std::move(body),payload->reference,active->label});
+        if(panel.run()==-1) setStatus(L"Jendela Buat Kartu Ayat tidak bisa dibuka.");
+        else if(!panel.outcome.empty()) setStatus(panel.outcome);
+        focusIfUseful(before);
+    }
     void save() {
         if(settings.empty()||!active||!currentChapter()) return;
         std::error_code ec;
@@ -2408,6 +2454,7 @@ private:
             case ID_EDITION_COMPARE: compareEditions(); break;
             case ID_RELATED: relatedVerses(); break;
             case ID_BULK_REFS: bulkReferences(); break;
+            case ID_VERSE_CARD: verseCard(); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;
         }

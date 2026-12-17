@@ -1,4 +1,4 @@
-param([switch]$DemoOnly, [switch]$ReferenceTools, [switch]$AytHeadings, [string]$PythonPath)
+param([switch]$DemoOnly, [switch]$ReferenceTools, [switch]$AytHeadings, [switch]$VerseCards, [string]$PythonPath)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $shell=[Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
@@ -14,12 +14,14 @@ try {
   Run 'Build Windows' {& .\build-win.bat}
   Run 'Pinned corpora' {& .\tests\test-editions.bat}
   Run 'Study tools data' {& .\tests\test-study-data.bat}
+  if($VerseCards){Run 'Verse-card PNG encoding' {& .\tests\test-card-renderer.bat}}
   $archive=Join-Path $root 'build\Alkitab-Klasik-QA.zip'
   Run 'Package integrity' {& $shell -NoProfile -File .\tests\package-smoke.ps1}
   $pkgArgs=@()
   $nativeArgs=@()
   if($ReferenceTools){$pkgArgs+='-RequireCrossReferences';$nativeArgs+='-ReferenceTools'}
   if($AytHeadings){$pkgArgs+='-RequireAytHeadings';$nativeArgs+='-AytHeadings'}
+  if($VerseCards){$nativeArgs+='-VerseCards'}
   Run 'Package for native smoke' {& $shell -NoProfile -File .\package-preview.ps1 -OutputPath $archive @pkgArgs}
   Run 'Native UI from portable package' {& $shell -NoProfile -File .\tests\portable-regression.ps1 -Archive $archive @nativeArgs}
   Run 'Native reader UX' {& $shell -NoProfile -File .\tests\ui-ux-extra.ps1}

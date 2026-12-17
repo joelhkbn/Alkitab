@@ -16,7 +16,9 @@ if errorlevel 1 (
   exit /b 1
 )
 popd
-cl /nologo /W4 /EHsc /O2 /MT /utf-8 /std:c++17 /DUNICODE /D_UNICODE /Fo"build\main.obj" /Fe"build\Alkitab-Klasik.exe" "src\main.cpp" "build\app.res" /link /MANIFEST:NO /SUBSYSTEM:WINDOWS user32.lib gdi32.lib comctl32.lib shell32.lib comdlg32.lib ole32.lib shlwapi.lib advapi32.lib uxtheme.lib
+cl /nologo /W4 /EHsc /O2 /MT /utf-8 /std:c++17 /DUNICODE /D_UNICODE /c /Fo"build\verse_card_render.obj" "src\verse_card_render.cpp"
+if errorlevel 1 exit /b 1
+cl /nologo /W4 /EHsc /O2 /MT /utf-8 /std:c++17 /DUNICODE /D_UNICODE /Fo"build\main.obj" /Fe"build\Alkitab-Klasik.exe" "src\main.cpp" "build\verse_card_render.obj" "build\app.res" /link /MANIFEST:NO /SUBSYSTEM:WINDOWS user32.lib gdi32.lib comctl32.lib shell32.lib comdlg32.lib ole32.lib shlwapi.lib advapi32.lib uxtheme.lib gdiplus.lib
 if errorlevel 1 exit /b 1
 if not exist build\data mkdir build\data
 if not exist "data\sample.tsv" (

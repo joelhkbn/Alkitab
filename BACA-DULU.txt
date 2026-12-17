@@ -66,5 +66,13 @@ Menu Bahan
   data\CROSSREFS-NOTICE.txt. Sumber data berupa rujukan dan skor, bukan
   tafsiran. Paket demo sumber tidak menyertakan data tersebut.
 
+- Buat Kartu Ayat: sorot ayat di panel bacaan atau buka rujukan rentang,
+  lalu pilih Bahan > Buat Kartu Ayat. Pilih rasio dan gaya, periksa
+  pratinjau, lalu pilih Simpan PNG. Judul perikop bukan bagian dari
+  gambar. Teks terlalu panjang tidak dipotong; pilih ayat lebih sedikit
+  atau ukuran lain. Penulisan gambar hanya dilakukan ke lokasi pilihan.
+- Kartu yang memakai AYT untuk penggunaan nonkomersial. Ikuti kredit
+  edisi yang tercantum pada kartu dan data\NOTICES.txt.
+
 Catatan dan daftar disimpan di profil Windows ini. Paket tidak berisi
 catatan pribadi atau daftar bawaan; kedua daftar mulai kosong.

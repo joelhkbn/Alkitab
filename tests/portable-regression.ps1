@@ -1,4 +1,4 @@
-param([string]$Archive = (Join-Path (Split-Path -Parent $PSScriptRoot) 'Alkitab-Klasik-Preview-0.1-Windows-x64.zip'),[switch]$ReferenceTools,[switch]$AytHeadings)
+param([string]$Archive = (Join-Path (Split-Path -Parent $PSScriptRoot) 'Alkitab-Klasik-Preview-0.1-Windows-x64.zip'),[switch]$ReferenceTools,[switch]$AytHeadings,[switch]$VerseCards)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $dir=Join-Path $root ('build\qa-portable '+[Guid]::NewGuid().ToString('N'))
@@ -20,6 +20,11 @@ try {
   $LASTEXITCODE=0
   & (Join-Path $PSScriptRoot 'pericope-ui-smoke.ps1') -Binary (Join-Path $portable 'Alkitab-Klasik.exe')
   if($LASTEXITCODE -ne 0){throw "Portable pericope UI suite failed ($LASTEXITCODE)"}
+ }
+ if($VerseCards){
+  $LASTEXITCODE=0
+  & (Join-Path $PSScriptRoot 'verse-card-ui-smoke.ps1') -Binary (Join-Path $portable 'Alkitab-Klasik.exe')
+  if($LASTEXITCODE -ne 0){throw "Portable verse-card UI suite failed ($LASTEXITCODE)"}
  }
  Add-Type -Path $probe
  $otherData=Join-Path $outer 'data'

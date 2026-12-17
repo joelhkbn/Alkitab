@@ -32,3 +32,11 @@ Paket yang menyertakan Ayat Terkait dapat diverifikasi dengan tests/run-qa.ps1 -
 ## Judul perikop AYT
 
 Judul resmi AYT ditampilkan sebelum ayat pembuka di panel bacaan. Judul bukan kutipan ayat dan tidak diterapkan pada AGS, WEB, atau DEMO. Untuk build dari sumber, ikuti [panduan data perikop](docs/data-perikop-ayt.md). Paket lengkap dapat diuji dengan tests/run-qa.ps1 -ReferenceTools -AytHeadings.
+
+## Kartu Ayat
+
+Gunakan Bahan > Buat Kartu Ayat setelah memilih ayat. Pratinjau dan PNG
+dibuat di Windows tanpa internet. Tersedia 16:9, 9:16, 1:1, 3:4, 4:3,
+4:5, dan rasio/ukuran kustom. Kartu memuat teks ayat dan atribusi edisi,
+bukan judul perikop. Edisi DEMO tidak bisa diekspor. Jalankan
+tests/run-qa.ps1 -ReferenceTools -AytHeadings -VerseCards untuk cakupan lengkap.
