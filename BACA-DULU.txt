@@ -1,6 +1,11 @@
 ALKITAB KLASIK - BUILD PREVIEW 0.1
 Windows x64. Portable; tidak perlu installer, akun, atau koneksi internet.
 
+Peta Alkitab: Bahan > Peta Alkitab (Ctrl+Shift+M). Pilih zaman, klik
+tempat, lalu Buka ayat. Perbesar dengan + lalu geser peta dengan mouse.
+Tanda ? menunjukkan perkiraan atau wilayah umum. Garis penghubung
+bukan rute pasti. Peta dasar modern: Made with Natural Earth.
+
 1. Buka Alkitab-Klasik.exe dari folder build proyek atau folder hasil
    ekstraksi. Biarkan folder data di samping EXE.
 2. Baca Panduan cepat. Jika ingin langsung membaca di lain waktu,

@@ -35,6 +35,7 @@
 #include "verse_notes.hpp"
 #include "verse_card_model.hpp"
 #include "verse_card_render.hpp"
+#include "atlas_map.hpp"
 
 namespace fs = std::filesystem;
 
@@ -49,7 +50,7 @@ constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_READ_MODE=1140, ID_
 constexpr UINT ID_PERICOPES=1141;
 constexpr UINT ID_VERSE_NOTE=1150, ID_VERSE_LISTS=1151, ID_EDITION_COMPARE=1152;
 constexpr UINT ID_RELATED=1153, ID_BULK_REFS=1154;
-constexpr UINT ID_VERSE_CARD=1155, ID_GUIDE=1156;
+constexpr UINT ID_VERSE_CARD=1155, ID_GUIDE=1156, ID_ATLAS=1157;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
@@ -280,6 +281,7 @@ protected:
         }
         return result;
     }
+    virtual int minimumWidth() const { return 355; }
     virtual int minimumHeight() const { return 300; }
     virtual HWND controls()=0;
     virtual void arrange(int width,int height)=0;
@@ -335,7 +337,7 @@ private:
         if(msg==WM_GETMINMAXINFO&&l) {
             const RECT area=workArea(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST));
             auto info=reinterpret_cast<MINMAXINFO*>(l);
-            info->ptMinTrackSize.x=std::min(self->px(355),areaSpan(area.left,area.right,640));
+            info->ptMinTrackSize.x=std::min(self->px(self->minimumWidth()),areaSpan(area.left,area.right,640));
             info->ptMinTrackSize.y=std::min(self->px(self->minimumHeight()),areaSpan(area.top,area.bottom,440));
             return TRUE;
         }
@@ -477,6 +479,7 @@ bool sameListEntry(const bible::verse_lists::Entry& a,const bible::verse_lists::
 
 #include "study_refs_dialog.hpp"
 #include "verse_card_dialog.hpp"
+#include "atlas_dialog.hpp"
 
 class VerseListsDialog final : public ReadingDialog {
 public:
@@ -761,6 +764,7 @@ public:
             case bible::MenuShortcut::OpenRecent: recentMenu(); return true;
             case bible::MenuShortcut::None: break;
         }
+        if(ctrl&&shift&&!alt&&msg.wParam=='M') { if(!repeat) openAtlas(); return true; }
         if(ctrl&&shift&&!alt&&msg.wParam=='G') { if(!repeat) verseCard(); return true; }
         if(ctrl&&msg.wParam=='K') { focusFind(); return true; }
         if(ctrl&&msg.wParam=='C'&&GetFocus()!=query) { copy(); return true; }
@@ -968,6 +972,7 @@ private:
         AppendMenuW(bahan,MF_STRING,ID_RELATED,L"Ayat Terkait…");
         AppendMenuW(bahan,MF_STRING,ID_BULK_REFS,L"Kumpulkan Rujukan…");
         AppendMenuW(bahan,MF_STRING,ID_VERSE_CARD,L"Buat Kartu Ayat...\tCtrl+Shift+G");
+        AppendMenuW(bahan,MF_STRING,ID_ATLAS,L"&Peta Alkitab...\tCtrl+Shift+M");
         AppendMenuW(help,MF_STRING,ID_GUIDE,L"&Panduan cepat...");
         AppendMenuW(help,MF_SEPARATOR,0,nullptr);
         AppendMenuW(help,MF_STRING,ID_ABOUT,L"Tentang & sumber teks");
@@ -2346,6 +2351,23 @@ private:
         setStatus(std::wstring(oneChapter?L"Dibuka dari Ayat Terkait: ":L"Awal rentang Ayat Terkait dibuka: ")
             +bible::reference(data.verses[first])+L" · "+active->label);
     }
+    int atlasEra=0,atlasSite=0;
+    void openAtlas() {
+        const HWND before=GetFocus();
+        AtlasDialog panel(instance,window,data,active?active->label:L"Demo",atlasEra,atlasSite);
+        const auto result=panel.run();
+        atlasEra=panel.eraIndex();atlasSite=panel.siteIndex();
+        if(result==-1) setStatus(L"Jendela Peta Alkitab tidak bisa dibuka.");
+        if(result!=IDOK||panel.opening>=locations.size()||panel.opening>=data.verses.size()) {
+            focusIfUseful(before);return;
+        }
+        auto [b,c]=locations[panel.opening];
+        if(b<0||c<0) {focusIfUseful(before);return;}
+        const auto& verse=data.verses[panel.opening];
+        jump(b,c,verse.number);
+        focusIfUseful(reader);
+        setStatus(L"Dibuka dari Peta Alkitab: "+bible::reference(verse));
+    }
     void bulkReferences() {
         if(!active||active->demo) { setStatus(L"Pilih edisi Alkitab untuk mengumpulkan rujukan."); return; }
         const auto* sourceVerse=currentExactVerse();
@@ -2484,6 +2506,7 @@ private:
             case ID_RELATED: relatedVerses(); break;
             case ID_BULK_REFS: bulkReferences(); break;
             case ID_TOOLS+7: case ID_VERSE_CARD: verseCard(); break;
+            case ID_ATLAS: openAtlas(); break;
             case ID_GUIDE: guide(false); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;

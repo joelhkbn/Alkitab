@@ -21,4 +21,8 @@ if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\compact-results-tests.obj" /Fe"build\compact-results-tests.exe" "tests\compact-results-tests.cpp"
 if errorlevel 1 exit /b 1
 build\compact-results-tests.exe
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\atlas-model-tests.obj" /Fe"build\atlas-model-tests.exe" "tests\atlas-model-tests.cpp"
+if errorlevel 1 exit /b 1
+build\atlas-model-tests.exe
 exit /b %ERRORLEVEL%

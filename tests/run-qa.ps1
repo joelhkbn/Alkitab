@@ -13,6 +13,7 @@ try {
  if(!$DemoOnly){
   Run 'Build Windows' {& .\build-win.bat}
   Run 'Startup guide' {& $shell -NoProfile -File .\tests\startup-guide-smoke.ps1}
+  Run 'Historical atlas' {& $shell -NoProfile -File .\tests\atlas-smoke.ps1}
   Run 'Pinned corpora' {& .\tests\test-editions.bat}
   Run 'Study tools data' {& .\tests\test-study-data.bat}
   if($VerseCards){Run 'Verse-card PNG encoding' {& .\tests\test-card-renderer.bat}}

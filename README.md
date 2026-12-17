@@ -10,6 +10,14 @@ Buka **Info > Panduan cepat** kapan saja untuk membacanya lagi atau
 membatalkan pilihan itu. Menutup dengan X atau Esc tidak mengubah pilihan.
 Menjalankan dengan `--no-guide` hanya melewati panduan untuk sesi tersebut.
 
+## Peta Alkitab
+
+**Bahan > Peta Alkitab** (Ctrl+Shift+M) membuka atlas interaktif tanpa koneksi internet. Pilih zaman, lalu klik tanda atau nama tempat. Pilihan ini menampilkan konteks dan ayat dari edisi yang sedang dipakai. Klik **Buka ayat** atau klik ganda nama di daftar untuk berpindah ke pembaca. Jika suatu ayat tidak ada pada edisi aktif, peta masih bisa dibuka. Tekan **+** untuk memperbesar sekitar tempat yang dipilih, seret latar untuk menggeser, lalu pilih **Peta penuh** untuk kembali. Pilihan tempat diingat selama sesi aplikasi.
+
+Dua belas tampilan: Abraham, Keluaran dan padang gurun, penaklukan Kanaan, para hakim, kerajaan Israel, Israel dan Yehuda terpecah, pembuangan Babel, kepulangan, zaman Yesus, Kisah Para Rasul, serta perjalanan Paulus pertama dan kedua. Tersedia 100 penanda lintas zaman, termasuk tempat yang muncul kembali dalam cerita berbeda.
+
+**Cara membaca peta:** tanda tanya dan lingkaran kosong menunjukkan perkiraan atau wilayah umum. Garis putus-putus menghubungkan tempat yang disebut dalam kisah, bukan rekonstruksi lintasan sebenarnya. Batas kerajaan yang berubah tidak digambar sebagai garis pasti. [Asal data dan keterbatasan peta dasar](docs/ATLAS-BASE.md).
+
 ## Build lokal
 
 Pasang Visual Studio 2022 Build Tools dengan workload C++ desktop dan Windows SDK. Dari folder repo, jalankan `build-win.bat`, lalu buka `build\Alkitab-Klasik.exe`. Clone ini hanya membawa data demo sintetis, bukan teks Alkitab. Untuk memuat edisi yang sama dengan preview, ikuti [panduan data edisi](docs/DATA-SETUP.md). Utilitas `package-preview.ps1` mensyaratkan data AYT, AGS, dan WEB yang disiapkan secara terpisah; utilitas tersebut tidak mengambil data dari internet.

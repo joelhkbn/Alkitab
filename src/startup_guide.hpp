@@ -22,6 +22,8 @@ private:
             L"Klik kanan satu ayat atau sorot beberapa ayat lalu pilih Buat Kartu Ayat. Bisa juga lewat ikon Kartu Ayat atau Ctrl+Shift+G.\r\n\r\n"
             L"3. Simpan atau bagikan\r\n"
             L"Pilih ukuran dan gaya. Klik Simpan PNG, Salin gambar, atau Medsos. Untuk WhatsApp Web, pilih chat lalu tempel gambar dengan Ctrl+V.\r\n\r\n"
+            L"4. Jelajahi Peta Alkitab\r\n"
+            L"Buka Bahan > Peta Alkitab atau tekan Ctrl+Shift+M. Pilih zaman, klik sebuah tempat, lalu pilih Buka ayat.\r\n\r\n"
             L"Panduan ini bisa dibuka lagi lewat Info > Panduan cepat.",
             ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL|WS_VSCROLL|WS_TABSTOP,guideTextId,WS_EX_CLIENTEDGE);
         hideCheck=ui(L"BUTTON",L"&Jangan tampilkan lagi",BS_AUTOCHECKBOX|WS_TABSTOP,hideCheckId);
