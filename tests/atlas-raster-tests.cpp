@@ -95,6 +95,10 @@ int main() {
         assert(star&&std::wstring_view(star->ref)==L"Matius 2:2");
         assert(!galleryScene("unknown")&&galleryOrder(8,0)[1]==4&&galleryOrder(8,8)[0]==2&&galleryOrder(8,1)[0]==3);
         assert(galleryOrder(8,2)[0]==-1);
+        assert(galleryOrder(9,4)[0]==8&&galleryOrder(9,4)[1]==9);
+        assert(galleryOrder(9,6)[0]==7&&galleryOrder(9,1)[0]==-1);
+        const auto* tabita=galleryScene("rasul-tabita-yope");
+        assert(tabita&&std::wstring_view(tabita->ref)==L"Kisah Para Rasul 9:40");
         jpeg(files.star,650,325);
         const auto starHash=hash(bytes(files.star,512*1024));
         const std::string galleryHeader="alkitab-atlas-gallery-v1\n";

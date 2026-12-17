@@ -1,5 +1,4 @@
 {
-  "schema": 1,
   "entries": [
     {
       "id": "kelahiran-bintang",
@@ -70,6 +69,119 @@
         356
       ],
       "outputSHA256": "1B9F87D31DA43B9BAA17BF678DA8063FAD264232266E8312C5FDDEEEA20D054C"
+    },
+    {
+      "id": "rasul-ananias-damsyik",
+      "scene": "Ananias mengunjungi Saulus",
+      "reference": "Kisah Para Rasul 9:17",
+      "source": "GPT Image built-in, Acts gallery Atlas-GPT-Acts-Gallery.png, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Acts-Gallery.png",
+      "sourceCrop": [
+        731,
+        3,
+        710,
+        355
+      ],
+      "outputSHA256": "51913A3207089FCBD90BE5E4A9E9B7A78C3DAD63C65294A4FD3EC18FA6451644"
+    },
+    {
+      "id": "rasul-antiokhia",
+      "scene": "Jemaat menyiapkan bantuan",
+      "reference": "Kisah Para Rasul 11:29",
+      "source": "GPT Image built-in, Acts gallery Atlas-GPT-Acts-Extra.png, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Acts-Extra.png",
+      "sourceCrop": [
+        7,
+        631,
+        1240,
+        620
+      ],
+      "outputSHA256": "FFE4E9E03511BFD0BE884D3D32DF3BC13A8828059363DA52735224CF68E08942"
+    },
+    {
+      "id": "rasul-eneas-lida",
+      "scene": "Eneas bangun dari tempat tidurnya",
+      "reference": "Kisah Para Rasul 9:34",
+      "source": "GPT Image built-in, Acts gallery Atlas-GPT-Acts-Gallery.png, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Acts-Gallery.png",
+      "sourceCrop": [
+        729,
+        726,
+        714,
+        357
+      ],
+      "outputSHA256": "42F024F77532936FA6EE7B2A81642C0E5F62EB1D8579A808C3D7916DC1BF0492"
+    },
+    {
+      "id": "rasul-kornelius-kaisarea",
+      "scene": "Kornelius menyambut Petrus",
+      "reference": "Kisah Para Rasul 10:25",
+      "source": "GPT Image built-in, Acts gallery Atlas-GPT-Acts-Gallery.png, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Acts-Gallery.png",
+      "sourceCrop": [
+        5,
+        726,
+        714,
+        357
+      ],
+      "outputSHA256": "8EB38016CE36A7B5E52F07ACC92EB77D3186EF13837A47CB832D6DF1D055C6F7"
+    },
+    {
+      "id": "rasul-penglihatan-yope",
+      "scene": "Penglihatan Petrus di atap rumah",
+      "reference": "Kisah Para Rasul 10:9",
+      "source": "GPT Image built-in, Acts gallery Atlas-GPT-Acts-Gallery.png, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Acts-Gallery.png",
+      "sourceCrop": [
+        730,
+        364,
+        712,
+        356
+      ],
+      "outputSHA256": "E23417CED4BE7728B030C28FD68707A6A62ADC5FB06D5200A84FCFFCFAB38B46"
+    },
+    {
+      "id": "rasul-petrus-pentakosta",
+      "scene": "Petrus berbicara saat Pentakosta",
+      "reference": "Kisah Para Rasul 2:14",
+      "source": "GPT Image built-in, Acts gallery Atlas-GPT-Acts-Gallery.png, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Acts-Gallery.png",
+      "sourceCrop": [
+        7,
+        3,
+        710,
+        355
+      ],
+      "outputSHA256": "2BE1C2546AEA48F08A1BD751350548E2F456C110E2C75303217E514FBA669538"
+    },
+    {
+      "id": "rasul-tabita-yope",
+      "scene": "Petrus membangkitkan Tabita",
+      "reference": "Kisah Para Rasul 9:40",
+      "source": "GPT Image built-in, Acts gallery Atlas-GPT-Acts-Gallery.png, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Acts-Gallery.png",
+      "sourceCrop": [
+        6,
+        364,
+        712,
+        356
+      ],
+      "outputSHA256": "85CBA24188E2CE610AA9FCD6325D593E91CB3E7840A68FC3A1F068B4FDE11926"
+    },
+    {
+      "id": "rasul-tujuh-pelayan",
+      "scene": "Tujuh orang dipilih untuk melayani",
+      "reference": "Kisah Para Rasul 6:3",
+      "source": "GPT Image built-in, Acts gallery Atlas-GPT-Acts-Extra.png, 2026-12-17",
+      "sourceFile": "Atlas-GPT-Acts-Extra.png",
+      "sourceCrop": [
+        5,
+        3,
+        1244,
+        622
+      ],
+      "outputSHA256": "0E5111B5C213B6CD4BBE1679E28F96E25BABDFC7449C1FE5D4F82F1711760023"
     }
-  ]
+  ],
+  "schema": 1
 }

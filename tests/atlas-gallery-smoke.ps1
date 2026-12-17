@@ -1,6 +1,7 @@
 param(
  [string]$Binary=(Join-Path $PSScriptRoot '..\build\Alkitab-Klasik.exe'),
- [string]$CaptureDirectory
+ [string]$CaptureDirectory,
+ [switch]$RequireActs
 )
 $ErrorActionPreference='Stop'
 # Reuse the existing Win32 private desktop, isolated LOCALAPPDATA and timed HWND operations.
@@ -225,6 +226,61 @@ try {
   if($next -match '(?<!\d)2\s*:\s*8(?!\d)'){$next}
  } 'opens exact active gallery verse in reader'
  Check ($status -match '(?<!\d)2\s*:\s*8(?!\d)' -and $desktop.Windows($app.Id) -notcontains $panel) 'Buka ayat uses active scene Luke 2:8, not pin Matthew 2:1'
+ if($RequireActs){
+  $desktop.Post($reader,0x0111,1157,[IntPtr]::Zero)
+  $panel=Wait-For {$desktop.Windows($app.Id) | Where-Object {$desktop.Text($_) -ceq 'Peta Alkitab'} | Select-Object -First 1} 'reopen Peta Alkitab for Acts'
+  $combo=Control $panel 2310
+  $places=Control $panel 2311
+  $detail=Control $panel 2312
+  Pick-Era 9
+  Check ($desktop.Text($combo) -match 'Kisah Para Rasul') 'Acts timeline is selected'
+  $acts=@(
+   @{Site=0; Name='Yerusalem'; Base='2:5'; Scenes=@('2:14[\u2013-]41','6:1[\u2013-]6'); Context='Yerusalem'},
+   @{Site=3; Name='Lida'; Base='9:32'; Scenes=@('9:34'); Context='Lida'},
+   @{Site=4; Name='Yope'; Base='9:36'; Scenes=@('9:40[\u2013-]41','10:9[\u2013-]16'); Context='Yope'},
+   @{Site=5; Name='Kaisarea Maritima'; Base='10:1'; Scenes=@('10:25[\u2013-]26'); Context='Kaisarea'},
+   @{Site=6; Name='Damsyik'; Base='9:3'; Scenes=@('9:17[\u2013-]18'); Context='Damsyik'},
+   @{Site=8; Name='Antiokhia Siria'; Base='11:26'; Scenes=@('11:29[\u2013-]30'); Context='Antiokhia'}
+  )
+  foreach($entry in $acts){
+   $site=[int]$entry.Site
+   $max=1+$entry.Scenes.Count
+   $popup=Open-Context $site
+   $base='^'+[regex]::Escape($entry.Name)+'\s+\u00b7\s+Kisah Para Rasul '+[regex]::Escape($entry.Base)+'$'
+   Gallery-Entry $popup $site 1 $max $base ''
+   for($i=0;$i -lt $entry.Scenes.Count;$i++){
+    $frame=$i+2
+    if($site -eq 0 -and $frame -eq 2){
+     # Send the native dialog focus command, then an ordinary Space press to its focused button.
+     $nextImage=Control $popup 2328
+     [void]$desktop.Send($popup,0x0028,[int]$nextImage.ToInt64(),[IntPtr]1)
+     $desktop.Post($nextImage,0x0100,32,[IntPtr]3735553)
+     $desktop.Post($nextImage,0x0101,32,[IntPtr](-1069981695))
+     [void](Wait-For {if((Gallery-Text $popup) -ceq 'Gambar 2 dari 3'){$true}} 'focused Space key advances Acts gallery')
+     Check $true 'Space on the focused Acts Next image button advances the gallery'
+    }else{Gallery-Click $popup 2328 "Gambar $frame dari $max"}
+    Gallery-Entry $popup $site $frame $max ('\u00b7\s+Kisah Para Rasul '+$entry.Scenes[$i]+'$') ('^Latar:[^\r\n]*'+$entry.Context)
+    if($CaptureDirectory -and (($site -eq 4 -and $frame -eq 3) -or ($site -eq 6 -and $frame -eq 2))){
+     $slug=if($site -eq 4){'petrus-di-atap-yope'}else{'ananias-di-damsyik'}
+     Context-Capture $panel $popup (Join-Path $CaptureDirectory ("kisah-para-rasul-$slug.png"))
+    }
+   }
+   Check (!$desktop.Enabled((Control $popup 2328))) "Acts site $site disables Next at the last frame"
+   Close-Context $popup
+  }
+  $popup=Open-Context 2
+  Check (!$desktop.Visible((Control $popup 2327)) -and !$desktop.Visible((Control $popup 2328)) -and !$desktop.Visible((Control $popup 2329)) -and $desktop.Text((Control $popup 2323)) -match 'Asdod.*8:40') 'single-image Acts location Asdod has no visible gallery controls'
+  Close-Context $popup
+  $popup=Open-Context 4
+  Gallery-Click $popup 2328 'Gambar 2 dari 3'
+  Gallery-Click $popup 2328 'Gambar 3 dari 3'
+  $desktop.Post((Control $popup 1),0x00f5,0,[IntPtr]::Zero)
+  $status=Wait-For {
+   $next=$desktop.Text((Control $reader 1016))
+   if($next -match '(?<!\d)10\s*:\s*9(?!\d)'){$next}
+  } 'opens exact alternate Acts gallery verse in reader'
+  Check ($status -match '(?<!\d)10\s*:\s*9(?!\d)' -and $desktop.Windows($app.Id) -notcontains $panel) 'Buka ayat uses Petrus at rooftop Acts 10:9, not Yope base Acts 9:36'
+ }
 } finally {
  if($app){
   if(!$app.HasExited){$app.Kill();$app.WaitForExit()}

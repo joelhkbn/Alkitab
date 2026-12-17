@@ -18,6 +18,8 @@ Dua belas tampilan: Abraham dan Yakub, Keluaran dan padang gurun, penaklukan Kan
 
 **Galeri kelahiran Yesus:** di Betlehem ada enam gambar. Tombol **Gambar** mengganti adegan tanpa memindahkan titik peta. Tombol **Tempat** berganti titik. Setiap adegan punya latar dan rujukan sendiri: gembala dekat Betlehem/Efrata, bintang yang dilihat orang majus di Timur, kunjungan mereka ke rumah di Betlehem, kabar untuk Zakharia di Yerusalem, dan kabar Gabriel kepada Maria di Nazaret. Dua adegan terakhir juga bisa dibuka dari titik masing-masing. **Buka ayat** membuka ayat untuk gambar yang sedang tampil.
 
+**Galeri Kisah Para Rasul:** buka Yerusalem, Lida, Yope, Kaisarea Maritima, Damsyik, atau Antiokhia Siria untuk membandingkan peristiwa berbeda yang dikaitkan dengan tempat itu. Ilustrasi tambahan mencakup khotbah Pentakosta, tujuh pelayan, Eneas, Tabita, penglihatan Petrus, pertemuan dengan Kornelius, kedatangan Ananias kepada Saulus, dan bantuan bagi jemaat di Yudea.
+
 **Cara membaca peta:** tanda tanya dan lingkaran kosong menunjukkan perkiraan atau wilayah umum. Garis putus-putus menghubungkan tempat yang disebut dalam kisah, bukan rekonstruksi lintasan sebenarnya. Batas kerajaan yang berubah tidak digambar sebagai garis pasti. [Asal data dan keterbatasan peta dasar](docs/ATLAS-BASE.md).
 
 ## Build lokal
