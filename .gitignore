@@ -1,0 +1,13 @@
+/build/
+/dist/
+*.zip
+*.exe
+*.obj
+*.res
+*.pdb
+*.log
+.env
+.env.*
+/data/*
+!/data/sample.tsv
+!/data/NOTICES.txt

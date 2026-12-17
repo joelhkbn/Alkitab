@@ -1,0 +1,18 @@
+# Alkitab Klasik
+
+Pembaca Alkitab desktop Windows x64 berbasis C++17 dan Win32. Tata letaknya mengikuti aplikasi Windows klasik: daftar kitab dan pasal di kiri, panel ayat di kanan, dan pencarian di bawah. Tidak perlu akun atau jaringan untuk membaca edisi yang sudah tersedia.
+
+## Build lokal
+
+Pasang Visual Studio 2022 Build Tools dengan workload C++ desktop dan Windows SDK. Dari folder repo, jalankan `build-win.bat`, lalu buka `build\Alkitab-Klasik.exe`. Clone ini hanya membawa data demo sintetis, bukan teks Alkitab. Utilitas `package-preview.ps1` mensyaratkan data AYT, AGS, dan WEB yang disiapkan secara terpisah; utilitas tersebut tidak mengambil data dari internet.
+
+## Data edisi
+
+Taruh satu atau beberapa file `ayt.tsv`, `ags.tsv`, atau `web.tsv` di folder `data` sebelum build, atau di folder `data` di samping EXE. Jangan gunakan nama edisi untuk teks yang berbeda. Format: UTF-8, tanpa header, empat kolom dipisahkan tab: nama kitab, pasal, nomor ayat, teks. Gunakan data yang diizinkan sumbernya dan pertahankan teks, rujukan, serta atribusinya.
+
+- [AYT](https://github.com/sabdacode/ayt) ([ketentuan](https://ayt.co/hakcipta)): penggunaan teks nonkomersial.
+- [AGS](https://www.ebible.org/Scriptures/details.php?id=indags): draf Perjanjian Baru, CC BY-SA 4.0.
+- [WEB](https://www.ebible.org/find/details.php?id=engwebp): World English Bible, domain publik.
+- Lihat [data/NOTICES.txt](data/NOTICES.txt) untuk atribusi dan sumber rilis. TB/TB2 tidak termasuk.
+
+`tests/reader_tests.cpp` bisa dijalankan dengan toolchain C++17 dan tidak memerlukan edisi asli. Tes UI dan validasi korpus memerlukan tiga TSV sumber tadi. Publikasi kode di GitHub tidak mengubah ketentuan masing-masing teks.

@@ -1,0 +1,58 @@
+SUMBER & LISENSI TEKS ALKITAB
+================================
+
+Paket ini memisahkan teks terjemahan dari kode aplikasi. Aplikasi ini independen
+dan tidak menyatakan dukungan atau afiliasi resmi dengan penerbit terjemahan.
+Nama edisi dipakai untuk mengenali teks yang ditampilkan.
+
+AYT - Alkitab Yang Terbuka
+--------------------------
+Hak cipta teks: © 2011–2024 YLSA-AYT (Yayasan Lembaga SABDA).
+Sumber penerbit: https://ayt.co/hakcipta
+Dataset resmi: https://github.com/sabdacode/ayt
+Sumber persis: https://raw.githubusercontent.com/sabdacode/ayt/8ff5d79c5b0645d634ce6374a2cb0a56a8253cd5/json/ayt.json
+
+YLSA mengizinkan penggunaan/distribusi teks nonkomersial dan menyebut
+Creative Commons BY-NC-SA untuk turunan bentuk, format, media, alat, dan sumber
+daya. Versi lisensi tidak dinyatakan di halaman penerbit. Turunan data
+ayt.tsv dipakai dan diberikan sesuai ketentuan penerbit tersebut.
+Jangan gunakan atau distribusikan paket berisi AYT secara komersial tanpa
+izin YLSA. Nama AYT dan Alkitab Yang Terbuka adalah merek terkait YLSA-AYT.
+
+Adaptasi format: data JSON diubah ke UTF-8 TSV untuk pembaca offline; penanda
+format <t /> dilepas dan judul perikop terpisah tidak disertakan. Kata,
+tanda baca, dan urutan ayat tidak diubah. 66 kitab; 31.102 baris ayat.
+SHA-256 ayt.tsv: 4b000375737913d66b33a2fc07f595817f363e548ae500abc1fa562f532622f1
+
+AGS - Alkitab Gratis untuk Semua (Perjanjian Baru, draf)
+--------------------------------------------------------
+Hak cipta teks: © 2021–2023 Jonathan Gallagher.
+Penyedia: Free Bible Ministry, Inc.
+Lisensi: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Informasi penerbit: https://www.open.bible/bibles/alkitab-gratis-untuk-semua
+Rincian edisi: https://www.ebible.org/Scriptures/details.php?id=indags
+Sumber: https://ebible.org/Scriptures/indags_vpl.zip
+
+Adaptasi format: berkas indags_vpl.txt dikonversi ke UTF-8 TSV; kode kitab
+diganti dengan nama kitab Indonesia. Spasi tepi dan baris kosong sumber
+(17 penanda nomor ayat) tidak disertakan. Nomor tidak digeser, kata dan tanda
+baca tidak diubah. Adaptasi data AGS tetap CC BY-SA 4.0 dan tidak menunjukkan
+bahwa pemegang hak cipta mendukung aplikasi ini. 27 kitab; 7.942 baris ayat.
+SHA-256 ags.tsv: 9c39bb581ee9e77abaa46312a7f8614c21cc0aaf127317bffc6eba2618a18bfb
+
+WEB - World English Bible, 66-book edition (WEBP)
+-------------------------------------------------
+Teks modern bahasa Inggris, 2020 stable text edition, domain publik.
+"World English Bible" adalah merek eBible.org. Jangan pakai nama itu untuk
+menamai hasil perubahan pada teks ayat.
+Rincian edisi: https://www.ebible.org/find/details.php?id=engwebp
+Sumber: https://ebible.org/Scriptures/engwebp_vpl.zip
+Situs edisi: https://WorldEnglish.Bible/
+
+Adaptasi format: berkas engwebp_vpl.txt dikonversi ke UTF-8 TSV; kode kitab
+diganti dengan nama kitab Indonesia. Spasi tepi dan baris kosong sumber
+(5 penanda nomor ayat) tidak disertakan. Nomor tidak digeser, kata dan tanda
+baca tidak diubah. 66 kitab; 31.098 baris ayat.
+SHA-256 web.tsv: 6f073cfacd5fc48b776292aa92e7ab3026be76dfd06b3ba8b3611dd759e84bd6
+
+Sample (jika tersedia) hanya teks buatan untuk pengujian, bukan ayat Alkitab.
