@@ -1,5 +1,13 @@
 # Perubahan Alkitab Klasik
 
+## Preview Gaya Kartu
+
+- Tambah Kertas Lawas, Catatan Stabilo, dan Serif Editorial.
+- Sketsa tetap gaya awal dengan ukuran 9:16. Semua gaya bisa dipakai
+  pada rasio bawaan dan ukuran khusus.
+- Catatan Stabilo memilih satu frasa dari teks sumber tanpa mengubah
+  ayatnya. Kartu tetap dibuat lokal, dengan rujukan dan kredit edisi.
+
 ## Preview Bahan
 
 - Tambah Mode Baca untuk melipat panel Kitab dan Pasal tanpa pindah ayat.

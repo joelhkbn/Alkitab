@@ -67,6 +67,60 @@ int main() {
         }
         expect(central_ink>150 && source_ink>20,"Sketsa has a centered mark and visible edition credit");
     }
+    const struct { Theme theme; std::uint32_t edge; } paper[] = {
+        {Theme::kertas_lawas,0xffdac0a1u}, {Theme::catatan_stabilo,0xfffaf1edu},
+        {Theme::serif_editorial,0xfff7f4ebu},
+    };
+    for (auto design : paper) {
+        for (std::size_t i=0; i<presets.size(); ++i) {
+            const Card c{presets[i].pixels,L"Kalimat pertama, kalimat kedua untuk menguji teks asli ini.",
+                         L"Rujukan 23:18",L"AYT"};
+            const auto themed=render_card(c,design.theme);
+            expect(themed.can_export() && themed.actual_size==c.size && themed.fit_font>0,"fresh style accepts each preset");
+            const auto file=scratch/(L"synthetic-kartu-"+std::to_wstring(i)+L".png");
+            expect(save_png(themed,file)==Result::ok,"fresh style encodes PNG");
+            Gdiplus::Bitmap decoded(file.c_str());
+            Gdiplus::Color bg;
+            const auto delta=[](int a,int b){return a>b?a-b:b-a;};
+            bool shape=decoded.GetLastStatus()==Gdiplus::Ok &&
+                       decoded.GetWidth()==static_cast<UINT>(c.size.width) &&
+                       decoded.GetHeight()==static_cast<UINT>(c.size.height) &&
+                       decoded.GetPixel(0,0,&bg)==Gdiplus::Ok;
+            if (design.theme==Theme::kertas_lawas) {
+                shape=shape && delta(bg.GetBlue(),161) <= 2 && delta(bg.GetRed(),218) <= 2;
+            } else {
+                shape=shape && bg.GetValue()==design.edge;
+            }
+            expect(shape,"fresh style has exact PNG dimensions and its own background");
+            int body_ink=0, credits=0, emph=0;
+            for (int x=c.size.width/10;x<c.size.width*9/10;x+=8) {
+                for (int y=c.size.height/5;y<c.size.height;y+=3) {
+                    Gdiplus::Color px;
+                    if (decoded.GetPixel(x,y,&px)!=Gdiplus::Ok) continue;
+                    if (px.GetRed()<110 && y<c.size.height*17/20) ++body_ink;
+                    if (px.GetRed()<144 && y>c.size.height*9/10) ++credits;
+                    if (px.GetValue()==0xffe1c3d0u && y<c.size.height*4/5) ++emph;
+                }
+            }
+            expect(body_ink>80 && credits>10,"fresh style keeps verse and source credit visible");
+            if (design.theme==Theme::catatan_stabilo)
+                expect(emph>24,"marker is drawn behind a whole-word phrase");
+        }
+        const auto long_body=std::wstring(L"Long lines need room even on an unusually shaped page. ");
+        std::wstring passage;
+        for (int i=1;i<=7;++i) passage+=std::to_wstring(i)+L" "+long_body+L"\r\n";
+        const Card medium{{1200,1500},passage,L"Uji tata letak 4:1\u20137",L"AGS"};
+        expect(render_card(medium,design.theme).can_export(),"long multi-line passage fits standard custom canvas");
+        for (const Size extreme : {Size{240,240},Size{240,1920},Size{1920,240}}) {
+            const Card short_input{extreme,L"Damai besertamu.",L"Uji 1:1",L"WEB"};
+            expect(render_card(short_input,design.theme).can_export(),"readable short text at bounded custom limits");
+            const Card excessive{extreme,std::wstring(max_verse_length,L'W'),L"Uji 1:1",L"WEB"};
+            const auto error=render_card(excessive,design.theme);
+            expect(error.status==Result::text_too_long && !error.can_export(),"long blocked on custom rather than clipped");
+        }
+        const auto denied=render_card(Card{{1080,1080},L"One verse only.",L"Contoh 1:1",L"DEMO"},design.theme);
+        expect(denied.status==Result::ok && !denied.can_export(),"fresh style does not export demo");
+    }
     const Card demo{{1080,1080},L"Sintetis saja untuk pratinjau.",L"Contoh 1:1",L"DEMO"};
     const auto demo_image=render_card(demo);
     expect(demo_image.status==Result::ok && !demo_image.can_export() && save_png(demo_image,scratch/L"must-not-save.png")==Result::export_disabled && !fs::exists(scratch/L"must-not-save.png"),

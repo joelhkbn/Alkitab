@@ -39,6 +39,9 @@ Gunakan Bahan > Buat Kartu Ayat setelah memilih ayat. Pratinjau dan PNG
 dibuat di Windows tanpa internet. Gaya awal Sketsa (9:16) memadukan latar
 biru gelap polos, teks serif rata tengah, salib dan gambar Alkitab dari
 goresan vektor. Gaya Terang, Klasik, dan Malam tetap tersedia.
+Pilihan tambahan: Kertas Lawas (mesin tik dan lipatan kertas),
+Catatan Stabilo (satu frasa asli diberi sapuan warna, dipilih otomatis),
+dan Serif Editorial (teks rata kiri di bidang gading).
 Pilih ukuran 16:9, 9:16, 1:1, 3:4, 4:3,
 4:5, dan rasio/ukuran kustom. Kartu memuat teks ayat dan atribusi edisi,
 bukan judul perikop. Edisi DEMO tidak bisa diekspor. Jalankan

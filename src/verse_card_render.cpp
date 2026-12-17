@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <cwchar>
+#include <cwctype>
 #include <new>
 #include <optional>
 #include <string>
@@ -290,6 +291,222 @@ Result render_sketch(Graphics& gfx, const Card& card, const Credit& credit,
     return Result::ok;
 }
 
+enum class PaperKind { lawas, stabilo, editorial };
+
+struct PaperDesign {
+    Color background, body, reference, credit;
+    const wchar_t* font;
+    int fontStyle;
+    bool centered;
+};
+
+PaperDesign paper_design(PaperKind kind) {
+    if (kind == PaperKind::lawas)
+        return {Color(233,218,193), Color(56,40,32), Color(94,67,48), Color(105,82,61),
+                L"Courier New", FontStyleRegular, true};
+    if (kind == PaperKind::stabilo)
+        return {Color(250,241,237), Color(65,46,51), Color(96,63,75), Color(111,83,91),
+                L"Georgia", FontStyleItalic, true};
+    return {Color(247,244,235), Color(35,45,42), Color(130,66,48), Color(96,98,85),
+            L"Georgia", FontStyleRegular, false};
+}
+
+bool paper_background(Graphics& gfx, const PaperDesign& design, PaperKind kind,
+                      float w, float h, float s, bool roomy) {
+    if (kind != PaperKind::lawas) return gfx.Clear(design.background) == Ok;
+    const RectF page(0,0,w,h);
+    LinearGradientBrush paper(page, design.background, Color(222,202,176),
+                              LinearGradientModeForwardDiagonal);
+    const Color tones[] = {Color(218,192,161), Color(238,223,201),
+                           Color(242,228,208), Color(223,199,172)};
+    const float stops[] = {0, .25f, .64f, 1};
+    if (paper.SetInterpolationColors(tones, stops, 4) != Ok ||
+        gfx.FillRectangle(&paper, page) != Ok) return false;
+    if (!roomy) return true;
+
+    // Little press marks keep the paper warm without making the letters fuzzy.
+    // The old fold is only painted into the margins, never over the verse.
+    SolidBrush fibers(Color(29,135,88,60));
+    std::uint32_t state=0x42a36f21u;
+    auto rand_unit = [&]() {
+        state=state*1664525u+1013904223u;
+        return static_cast<float>((state >> 8u) & 0xffffu)/65535.0f;
+    };
+    for (int i=0; i<1350; ++i) {
+        const float x=rand_unit()*w, y=rand_unit()*h;
+        const float grain=(.5f+rand_unit()*1.4f)*s/1080.0f;
+        if (gfx.FillEllipse(&fibers,x,y,grain*1.5f,grain) != Ok) return false;
+    }
+    const float y1=h*.16f, y2=h*.22f;
+    const PointF shadow[]={{0,y1},{w,y2},{w,y2+s*.012f},{0,y1+s*.014f}};
+    LinearGradientBrush crease(RectF(0,y1,w,y2-y1+s*.018f),
+                              Color(30,139,95,62),Color(3,139,95,62),LinearGradientModeVertical);
+    Pen ridge(Color(91,253,242,221),(std::max)(1.0f,s*.0021f));
+    return gfx.FillPolygon(&crease,shadow,4) == Ok &&
+           gfx.DrawLine(&ridge,0.0f,y1-s*.001f,w,y2-s*.001f) == Ok;
+}
+
+bool pulse_mark(Graphics& gfx, const std::wstring& text, const FontFamily* family,
+                const TextFit& fit, const RectF& area, const StringFormat& fmt, const Color& brushColor) {
+    // Mark a literal whole-word phrase, never fabricate a paraphrase. An initial
+    // one-word lead-in ("Sebab,") and any leading verse number are not emphasized.
+    const auto clause_end = [](wchar_t ch) {
+        return std::wstring_view(L",;:.!?/\u2013\u2014\r\n").find(ch) != std::wstring_view::npos;
+    };
+    const auto token = [](wchar_t ch) {
+        return std::iswalnum(ch) != 0 || (ch >= 0x00c0 && ch <= 0x024f) ||
+               ch == L'\'' || ch == L'-';
+    };
+    std::size_t first=0;
+    while (first<text.size() && (!token(text[first]) || (text[first]>=L'0'&&text[first]<=L'9'))) ++first;
+    if (first == text.size()) return true;
+    std::array<std::size_t,5> ends{};
+    int count=0;
+    for (auto i=first; i<text.size() && count<static_cast<int>(ends.size()); ) {
+        while (i<text.size() && token(text[i])) ++i;
+        ends[count++]=i;
+        const auto word_end=i;
+        while (i<text.size() && !token(text[i]) && !clause_end(text[i])) ++i;
+        if (i==text.size()) break;
+        if (!clause_end(text[i])) continue;
+        if (count!=1 || text[i]!=L',') break;
+        // A short opening separated by a comma is not the marked phrase.
+        if (word_end-first>10) break;
+        do { ++i; } while (i<text.size() && !token(text[i]) && text[i]!=L'\r' && text[i]!=L'\n');
+        if (i==text.size() || !token(text[i])) break;
+        first=i;
+        count=0;
+    }
+    Font font(family,fit.size,FontStyleItalic,UnitPixel);
+    if (font.GetLastStatus()!=Ok) return false;
+    while (count>0) {
+        const auto n = ends[--count]-first;
+        if (n<3) continue;
+        RectF ink;
+        Region region;
+        StringFormat probe(&fmt);
+        CharacterRange phrase(static_cast<INT>(first),static_cast<INT>(n));
+        if (probe.SetMeasurableCharacterRanges(1,&phrase)!=Ok ||
+            gfx.MeasureCharacterRanges(text.c_str(),static_cast<INT>(text.size()),&font,area,&probe,1,&region)!=Ok ||
+            region.GetBounds(&ink,&gfx)!=Ok) return false;
+        if (ink.Width<=0 || ink.Height>font.GetHeight(&gfx)*1.13f) continue;
+        const float x=(std::max)(area.X,ink.X-fit.size*.18f);
+        const float right=(std::min)(area.GetRight(),ink.GetRight()+fit.size*.19f);
+        const float y=ink.Y+ink.Height*.32f, height=ink.Height*.65f;
+        const PointF pass[]={{x,y+height*.10f},{x+fit.size*.32f,y+height*.02f},
+            {right-fit.size*.14f,y},{right,y+height*.13f},{right-fit.size*.06f,y+height*.70f},
+            {right,y+height*.92f},{x+fit.size*.10f,y+height},{x,y+height*.83f}};
+        SolidBrush marker(brushColor);
+        return gfx.FillPolygon(&marker,pass,static_cast<INT>(std::size(pass)))==Ok;
+    }
+    return true;
+}
+
+bool draw_paper_sprig(Graphics& gfx, float x, float y, float u) {
+    const auto pt = [&](float dx,float dy) { return PointF(x+dx*u,y+dy*u); };
+    Pen stem(Color(111,129,104),(std::max)(1.0f,u*2.1f));
+    stem.SetStartCap(LineCapRound); stem.SetEndCap(LineCapRound);
+    if (gfx.DrawBezier(&stem,pt(0,48),pt(20,40),pt(53,20),pt(76,1))!=Ok) return false;
+    const auto leaf = [&](float ax,float ay,float bx,float by,float side) {
+        const float dx=bx-ax,dy=by-ay;
+        GraphicsPath contour;
+        const auto a=pt(ax,ay), b=pt(bx,by);
+        contour.AddBezier(a,pt(ax+dx*.24f-dy*side,ay+dy*.24f+dx*side),
+                          pt(ax+dx*.79f-dy*side,ay+dy*.79f+dx*side),b);
+        contour.AddBezier(b,pt(ax+dx*.70f+dy*side*.8f,ay+dy*.70f-dx*side*.8f),
+                          pt(ax+dx*.23f+dy*side*.8f,ay+dy*.23f-dx*side*.8f),a);
+        contour.CloseFigure();
+        SolidBrush fill(Color(199,209,190));
+        return gfx.FillPath(&fill,&contour)==Ok && gfx.DrawPath(&stem,&contour)==Ok;
+    };
+    return leaf(20,39,17,16,.30f) && leaf(32,34,60,39,.25f) &&
+           leaf(45,26,44,8,.27f) && leaf(58,16,84,19,.22f) &&
+           leaf(68,8,81,0,.28f);
+}
+
+Result render_paper_style(Graphics& gfx, const Card& card, const Credit& credit,
+                           PaperKind kind, float w, float h, float s, float& font_size) {
+    const auto design=paper_design(kind);
+    const bool editorial = kind == PaperKind::editorial;
+    const bool compact = s < 440.0f || w>h*2.3f || h>w*2.6f;
+    FontSet copy(design.font,true), ui(L"Segoe UI",false);
+    const auto ref_family=editorial?ui.family:copy.family;
+    const int ref_style=editorial?FontStyleBold:FontStyleRegular;
+    StringFormat fmt(StringFormat::GenericDefault());
+    fmt.SetFormatFlags(StringFormatFlagsLineLimit);
+    fmt.SetTrimming(StringTrimmingNone);
+    fmt.SetAlignment(design.centered ? StringAlignmentCenter : StringAlignmentNear);
+    fmt.SetLineAlignment(StringAlignmentNear);
+    StringFormat centered(&fmt);
+    centered.SetAlignment(StringAlignmentCenter);
+    std::wstring source = card.edition + L" \u00b7 " + credit.text;
+    const auto sep=source.find(L'\n');
+    if (sep != std::wstring::npos) source.replace(sep,1,L" \u00b7 ");
+    const auto foot = fit_text(gfx,source,ui.family,FontStyleRegular,
+                              (std::max)(8.0f,s*.015f),s*.0195f,
+                              RectF(w*.06f,0,w*.88f,h*.19f),centered);
+    if (!foot) return Result::text_too_long;
+    const float foot_y=h-s*.045f-foot->height;
+
+    const float min_px=(std::max)(15.0f,s*.027f);
+    const float max_px=(std::max)(min_px,s*(kind==PaperKind::lawas?.052f:(editorial?.078f:.061f)));
+    const float desired=(std::min)(w*(kind==PaperKind::lawas?.81f:.755f),s*(editorial?1.68f:1.58f));
+    const float relaxed=(std::min)(w*.89f,s*3.3f);
+    const float rule_gap=editorial?(compact?s*.043f:s*.076f):0;
+    const float verse_gap=s*(compact?.020f:.035f);
+    const float top_space=s*(compact?.035f:.058f);
+    const float lower_space=s*(compact?.036f:.067f);
+    RectF body_area, ref_area;
+    std::optional<TextFit> verse, ref;
+
+    // First honor the usual whitespace; if the text is long or the aspect narrow,
+    // spend width on words before rejecting it. Never cut text to hold decoration.
+    for (const float width : {compact?relaxed:desired,relaxed}) {
+        const float x=(w-width)*.5f;
+        ref_area=RectF(x,0,width,h*.145f);
+        ref=fit_text(gfx,card.reference,ref_family,ref_style,
+                     (std::max)(9.0f,s*.020f),s*.034f,ref_area,fmt);
+        if (!ref) continue;
+        body_area=RectF(x,0,width,foot_y-top_space-lower_space-rule_gap-verse_gap-ref->height);
+        verse=fit_text(gfx,card.verse,copy.family,design.fontStyle,min_px,max_px,body_area,fmt);
+        if (verse) break;
+    }
+    if (!verse || !ref) return Result::text_too_long;
+
+    const float block=rule_gap+verse->height+verse_gap+ref->height;
+    const float top=(std::min)((h-block)*.5f,foot_y-block-lower_space);
+    if (top<top_space) return Result::text_too_long;
+    body_area.Y=top+rule_gap;
+    ref_area.Y=body_area.Y+verse->height+verse_gap;
+
+    // Avoid long text or custom displays competing with elbows of the ornament.
+    const bool roomy=!compact && block<h*.57f && top>h*.24f;
+    if (!paper_background(gfx,design,kind,w,h,s,roomy)) return Result::draw_failed;
+    if (editorial) {
+        Pen rule(design.reference,(std::max)(1.0f,s*.0027f));
+        const float x=body_area.X+s*.010f, y=top+s*.017f;
+        if (gfx.DrawLine(&rule,x,y,x+s*.102f,y)!=Ok) return Result::draw_failed;
+    }
+    if (kind == PaperKind::stabilo &&
+        !pulse_mark(gfx,card.verse,copy.family,*verse,body_area,fmt,Color(225,195,208)))
+        return Result::draw_failed;
+    if (kind == PaperKind::stabilo && roomy) {
+        const auto sprig_unit=s/768.0f;
+        const auto sprig_x=w*.64f, sprig_y=ref_area.Y+ref->height+s*.057f;
+        if (sprig_y+sprig_unit*51.0f+lower_space<foot_y &&
+            !draw_paper_sprig(gfx,sprig_x,sprig_y,sprig_unit))
+            return Result::draw_failed;
+    }
+    if (!draw_text(gfx,card.verse,copy.family,design.fontStyle,*verse,body_area,fmt,design.body) ||
+        !draw_text(gfx,card.reference,ref_family,ref_style,
+                   *ref,ref_area,fmt,design.reference) ||
+        !draw_text(gfx,source,ui.family,FontStyleRegular,*foot,
+                   RectF(w*.06f,foot_y,w*.88f,h-foot_y),centered,design.credit))
+        return Result::draw_failed;
+    font_size=verse->size;
+    return Result::ok;
+}
+
 bool png_path(const std::filesystem::path& path) {
     auto ext = path.extension().wstring();
     for (auto& ch : ext) if (ch >= L'A' && ch <= L'Z') ch = static_cast<wchar_t>(ch + 32);
@@ -348,6 +565,16 @@ Rendered render_card(const Card& card, Theme theme) {
         const auto credit = credit_for(card.edition);
         if (theme == Theme::sketsa) {
             out.status = render_sketch(gfx, card, credit, w, h, s, out.fit_font);
+            if (out.status != Result::ok) return out;
+            gfx.Flush(FlushIntentionSync);
+            out.export_allowed_ = credit.approved;
+            out.image_ = std::move(image);
+            return out;
+        }
+        if (theme == Theme::kertas_lawas || theme == Theme::catatan_stabilo || theme == Theme::serif_editorial) {
+            const auto kind = theme == Theme::kertas_lawas ? PaperKind::lawas :
+                              theme == Theme::catatan_stabilo ? PaperKind::stabilo : PaperKind::editorial;
+            out.status = render_paper_style(gfx,card,credit,kind,w,h,s,out.fit_font);
             if (out.status != Result::ok) return out;
             gfx.Flush(FlushIntentionSync);
             out.export_allowed_ = credit.approved;

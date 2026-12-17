@@ -15,6 +15,13 @@ private:
     static constexpr UINT Ratio=2170,Style=2171,Width=2172,Height=2173,Refresh=2174,Save=2175,
         Status=2176,Preview=2177;
     using Rendered=bible::verse_card::Rendered;
+    struct ThemeChoice { Theme key; const wchar_t* name; };
+    static constexpr ThemeChoice themeChoices[] = {
+        {Theme::terang,L"Terang"}, {Theme::klasik,L"Klasik"}, {Theme::malam,L"Malam"},
+        {Theme::sketsa,L"Sketsa"}, {Theme::kertas_lawas,L"Kertas Lawas"},
+        {Theme::catatan_stabilo,L"Catatan Stabilo"}, {Theme::serif_editorial,L"Serif Editorial"}
+    };
+    static constexpr int defaultThemeIndex=3;
     static constexpr size_t presetCount=bible::verse_card::presets.size();
     Card content;
     std::optional<Rendered> image;
@@ -34,10 +41,8 @@ private:
     bool custom() const { return ratioIndex()>=presetCount; }
     Theme selectedTheme() const {
         const auto index=SendMessageW(style,CB_GETCURSEL,0,0);
-        if(index==1) return Theme::klasik;
-        if(index==2) return Theme::malam;
-        if(index==3) return Theme::sketsa;
-        return Theme::terang;
+        return index>=0 && static_cast<size_t>(index)<std::size(themeChoices)
+            ? themeChoices[index].key : themeChoices[defaultThemeIndex].key;
     }
     static int positive(const std::wstring& value) {
         if(value.empty()||value.size()>6) return 0;
@@ -189,9 +194,8 @@ private:
         SendMessageW(ratio,CB_SETCURSEL,bible::verse_card::default_preset,0);
         styleLabel=ui(L"STATIC",L"Gaya kartu",SS_LEFT);
         style=ui(L"COMBOBOX",L"",WS_VSCROLL|WS_TABSTOP|CBS_DROPDOWNLIST,Style);
-        comboItem(style,L"Terang"); comboItem(style,L"Klasik"); comboItem(style,L"Malam");
-        comboItem(style,L"Sketsa");
-        SendMessageW(style,CB_SETCURSEL,3,0);
+        for(const auto& choice:themeChoices) comboItem(style,choice.name);
+        SendMessageW(style,CB_SETCURSEL,defaultThemeIndex,0);
         widthLabel=ui(L"STATIC",L"Lebar",SS_LEFT);
         widthBox=ui(L"EDIT",L"1080",WS_TABSTOP|ES_NUMBER|ES_AUTOHSCROLL,Width,WS_EX_CLIENTEDGE);
         heightLabel=ui(L"STATIC",L"Tinggi",SS_LEFT);
@@ -225,7 +229,7 @@ private:
         place(ratioLabel,panelX,sectionY,optionsW,px(18));
         place(ratio,panelX,yRatio,optionsW,px(175));
         place(styleLabel,styleX,yStyle-px(18),optionsW,px(18));
-        place(style,styleX,yStyle,optionsW,px(120));
+        place(style,styleX,yStyle,optionsW,px(190));
         place(widthLabel,panelX,yCustom,pairW,px(18));
         place(widthBox,panelX,yCustom+px(18),pairW,px(24));
         place(heightLabel,panelX+pairW+gap,yCustom,pairW,px(18));

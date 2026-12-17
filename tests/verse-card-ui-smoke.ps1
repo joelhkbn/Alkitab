@@ -1,4 +1,4 @@
-﻿param([string]$Binary=(Join-Path $PSScriptRoot '..\build\Alkitab-Klasik.exe'))
+﻿param([string]$Binary=(Join-Path $PSScriptRoot '..\build\Alkitab-Klasik.exe'), [string]$SaveSamplesDirectory)
 $ErrorActionPreference='Stop'
 # Big QA: private Win32 desktop, own process handles only; temporary LocalAppData.
 # No real clipboard operations, global input, user settings, or network.
@@ -127,6 +127,7 @@ public sealed class BibleVerseCardDesktop : IDisposable {
    return found;
   });
  }
+ public int Id(IntPtr w) {return Within(() => GetDlgCtrlID(w));}
  public bool Enabled(IntPtr w) { return Within(() => IsWindowEnabled(w)); }
  public string Kind(IntPtr w) {return Within(() => {var b=new StringBuilder(80);GetClassNameW(w,b,b.Capacity);return b.ToString();});}
  public string Text(IntPtr w) {
@@ -254,6 +255,48 @@ function Check-Size([IntPtr]$panel,[int]$w,[int]$h,[string]$label){
  if($labels -notmatch $pattern){ Write-Output "  actual labels: $labels" }
 }
 function Open-Card($app){Open-Panel $app 1155 'Buat Kartu Ayat'}
+# Exercise the native Save dialog only when a new sample output directory was
+# explicitly supplied for this isolated run. Never writes to the real profile.
+function Save-CardSample($app,[IntPtr]$panel,[string]$path) {
+ if(Test-Path -LiteralPath $path){throw 'Cannot replace an existing QA image.'}
+ $desktop.Post($panel,0x111,2175,(Control $panel 2175))
+ $picker=[IntPtr]::Zero
+ for($page=1;$page -le 60 -and $picker -eq [IntPtr]::Zero;$page++){
+  foreach($w in $desktop.Windows($app.Process.Id)){
+   if($w -ne $panel -and $desktop.Kind($w) -eq '#32770' -and
+      $desktop.Text($w) -ceq 'Simpan kartu ayat sebagai PNG'){$picker=$w;break;}
+  }
+  if($picker -eq [IntPtr]::Zero){Start-Sleep -Milliseconds 100}
+ }
+ if($picker -eq [IntPtr]::Zero){throw 'Cannot find the isolated Save PNG dialog.'}
+ $filename=$null
+ for($n=0;$n -lt 25 -and !$filename; $n++){
+  $box=$desktop.Child($picker,1148) # Common-dialog filename combo (cmb13/ComboBoxEx32).
+  if($box -ne [IntPtr]::Zero){
+   $filename=@($desktop.Children($box) | Where-Object {$desktop.Kind($_) -eq 'Edit'}) | Select-Object -First 1
+  }
+  if(!$filename){
+   $filename=@($desktop.Children($picker) | Where-Object {$desktop.Kind($_) -eq 'Edit' -and $desktop.Text($_) -like 'Kartu Ayat - *'}) | Select-Object -First 1
+  }
+  if(!$filename){Start-Sleep -Milliseconds 80}
+ }
+ if(!$filename){
+  $shape=($desktop.Children($picker) | ForEach-Object {($desktop.Kind($_))+":"+($desktop.Id($_))}) -join ", "
+  throw ('Cannot find the isolated filename field; controls: '+$shape)
+ }
+ $desktop.WriteText($filename,$path)
+ $desktop.Post($picker,0x111,1,(Control $picker 1))
+ for($page=1;$page -le 70;$page++){
+  if((Test-Path -LiteralPath $path -PathType Leaf) -and (Card-Status $panel) -match 'Kartu ayat disimpan:'){break}
+  Start-Sleep -Milliseconds 90
+ }
+ $header=[IO.File]::ReadAllBytes($path)
+ Check ($header.Length -gt 24 -and $header[0] -eq 137 -and $header[1] -eq 80 -and
+        (($header[16] -shl 24)+($header[17] -shl 16)+([int]$header[18] -shl 8)+$header[19]) -eq 1080 -and
+        (($header[20] -shl 24)+($header[21] -shl 16)+([int]$header[22] -shl 8)+$header[23]) -eq 1920 -and
+        (Card-Status $panel) -match 'Kartu ayat disimpan:') 'native Save PNG exports to the exact selected 1080x1920 destination'
+}
+
 function Select-ReaderSpan($app,[string]$start,[string]$end=$start){
  $control=Control $app.Window 1008
  $content=$desktop.Text($control).Replace("`r`n","`r").Replace("`n","`r")
@@ -301,6 +344,13 @@ try {
  Select-Combo $panel 2171 3
  Click $panel 2174
  Check ((Export-Enabled $panel) -and $desktop.Text((Control $panel 2171)) -ceq 'Sketsa') 'Sketsa is reselectable'
+ $themeNames=@('Kertas Lawas','Catatan Stabilo','Serif Editorial')
+ for($theme=0;$theme -lt $themeNames.Count;$theme++){
+  Select-Combo $panel 2171 ($theme+4)
+  Check ((!(Export-Enabled $panel)) -and ($desktop.Text((Control $panel 2171)) -ceq $themeNames[$theme])) "select $($themeNames[$theme]) and invalidate stale image"
+  Click $panel 2174
+  Check ((Export-Enabled $panel) -and (Card-Status $panel) -match 'Pratinjau siap') "$($themeNames[$theme]) ready from the same verse"
+ }
  Select-Combo $panel 2170 6
  Check ($desktop.Enabled((Control $panel 2172)) -and $desktop.Enabled((Control $panel 2173))) 'custom ratio exposes enabled inputs'
  Edit-Size $panel 2172 '0'
@@ -339,6 +389,21 @@ try {
  }
  $cardModal=@($desktop.Windows($app.Process.Id) | Where-Object {$desktop.Kind($_) -eq '#32770' -and $desktop.Text($_) -ceq 'Buat Kartu Ayat'})
  Check ($cardModal.Count -eq 0 -and (Status $app) -match 'Sorot teks ayat, bukan judul perikop') 'heading-only selected text is rejected without opening a dialog'
+
+ if($SaveSamplesDirectory){
+  $samples=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($SaveSamplesDirectory)
+  if(Test-Path -LiteralPath $samples){throw 'Choose a new directory for native save fixtures.'}
+  [void][IO.Directory]::CreateDirectory($samples)
+  Find-Passage $app 'Amsal 23:18'
+  foreach($t in 0..2){
+   $panel=Open-Card $app
+   Select-Combo $panel 2171 ($t+4)
+   Click $panel 2174
+   $unambiguous=($themeNames[$t].Replace(' ','-'))+'-Amsal-23-18-AYT-1080x1920.png'
+   Save-CardSample $app $panel (Join-Path $samples $unambiguous)
+   Close-Panel $app $panel
+  }
+ }
 
  Switch-Edition $app 1 'AGS'
  Find-Passage $app 'Mat 17:20-22'
