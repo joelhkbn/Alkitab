@@ -28,3 +28,12 @@ Huruf kapital tidak berpengaruh. Rentang menerima tanda hubung biasa (`-`) atau 
 Nomor ayat mengikuti data edisi yang sedang dibaca. Contohnya, di paket ini `Mat 17:21` ada di AYT dan WEB, tetapi tidak ada sebagai ayat tersendiri di AGS. AGS juga tidak memuat kitab Perjanjian Lama.
 
 Kalau ayat awal atau akhir suatu rentang tidak ada, lihat pesan di bagian bawah. Aplikasi tidak mengganti rujukan atau edisi untuk melengkapi ayat tersebut. Periksa ulang rujukan atau pilih edisi lain secara manual.
+
+### Penanda dan bacaan terbaru
+
+- **Ctrl+D** menyimpan atau melepas penanda pada bacaan yang sedang terbuka.
+  Dari daftar hasil cari, buka ayatnya dulu.
+- **Ctrl+Shift+D** membuka **Daftar penanda**, hingga 30 penanda per edisi.
+- **Ctrl+H** membuka **Daftar bacaan terbaru**, hingga 10 lokasi di edisi
+  aktif. Ini berbeda dari tombol **Bacaan sebelumnya**, yang kembali satu
+  langkah dalam sesi saat ini. Riwayat berisi lokasi bacaan, bukan kata pencarian.

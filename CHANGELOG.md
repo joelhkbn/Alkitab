@@ -8,6 +8,7 @@
 - Penanda kini disimpan lokal per edisi dan tetap ada setelah aplikasi dibuka ulang. Ctrl+D menambah atau menghapus penanda untuk bagian yang sedang dibaca.
 - Format salin menyertakan edisi dan rujukan, menjaga Unicode serta nomor ayat asli pada edisi dengan jeda penomoran.
 - Ctrl+H membuka hingga 10 lokasi bacaan terakhir per edisi. Riwayat tetap lokal dan tidak menyimpan kata pencarian.
+- Saat lompat ke ayat, tetap tampilkan sedikit konteks di atasnya jika ruang cukup.
 - Jendela menyesuaikan area layar; label status edisi tidak saling tumpang tindih.
 - Paket portable membaca data hanya dari folder `data` sendiri. Paket tidak dibuat bila edisi yang dipin hilang atau berubah.
 - Checkout publik tetap hanya berisi kode dan teks demo; lihat panduan untuk menyiapkan edisi dari sumber masing-masing.

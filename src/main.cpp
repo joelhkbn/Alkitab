@@ -833,8 +833,40 @@ private:
         if(from<0) from=0;
         SendMessageW(reader,EM_SETSEL,from,from);
         SendMessageW(reader,EM_SCROLLCARET,0,0);
+        keepPreviousVerseInView(from);
         SendMessageW(reader,WM_SETREDRAW,TRUE,0);
         InvalidateRect(reader,nullptr,TRUE);
+    }
+    LRESULT visualLineAt(LONG position) const {
+        return rich?SendMessageW(reader,EM_EXLINEFROMCHAR,0,position):
+            SendMessageW(reader,EM_LINEFROMCHAR,static_cast<WPARAM>(position),0);
+    }
+    void keepPreviousVerseInView(LONG position) {
+        if(position<=0||spans.size()<2) return;
+        const auto target=std::lower_bound(spans.cbegin(),spans.cend(),position,
+            [](const Span& s,LONG p){ return s.start<p; });
+        if(target==spans.cbegin()||target==spans.cend()||target->start!=position) return;
+        const LRESULT selected=visualLineAt(position), previous=visualLineAt((target-1)->start);
+        const LRESULT first=SendMessageW(reader,EM_GETFIRSTVISIBLELINE,0,0);
+        if(previous<0||selected<=previous||first<0) return;
+        RECT viewport{};
+        if(rich) SendMessageW(reader,EM_GETRECT,0,reinterpret_cast<LPARAM>(&viewport));
+        if(viewport.bottom<=viewport.top&&!GetClientRect(reader,&viewport)) return;
+        // Estimate a conservative line height including paragraph spacing. Only pull in context
+        // when at least two rows fit so the highlighted verse stays visible at large font sizes.
+        int rowHeight=px(25);
+        if(HDC dc=GetDC(reader)) {
+            HGDIOBJ font=readFont?SelectObject(dc,readFont):nullptr;
+            TEXTMETRICW tm{};
+            if(GetTextMetricsW(dc,&tm)) rowHeight=MulDiv(tm.tmHeight+tm.tmExternalLeading,23,20)+px(7);
+            if(font) SelectObject(dc,font);
+            ReleaseDC(reader,dc);
+        }
+        const int visibleRows=static_cast<int>(viewport.bottom-viewport.top)/std::max(1,rowHeight);
+        if(visibleRows<2) return;
+        const int contextRows=std::clamp(visibleRows/3,1,3);
+        const LRESULT wanted=std::max(previous,selected-contextRows);
+        if(first>wanted) SendMessageW(reader,EM_LINESCROLL,0,wanted-first);
     }
     int firstVisibleVerse() const {
         if(spans.empty()||!reader) return 0;
@@ -852,8 +884,7 @@ private:
         auto it=std::find_if(spans.begin(),spans.end(),
             [&](const Span& s){ return data.verses[s.index].number==verse; });
         if(it==spans.end()) return;
-        const LRESULT target=rich?SendMessageW(reader,EM_EXLINEFROMCHAR,0,it->start):
-            SendMessageW(reader,EM_LINEFROMCHAR,static_cast<WPARAM>(it->start),0);
+        const LRESULT target=visualLineAt(it->start);
         const LRESULT current=SendMessageW(reader,EM_GETFIRSTVISIBLELINE,0,0);
         if(target>=0&&current>=0&&target!=current) SendMessageW(reader,EM_LINESCROLL,0,target-current);
     }
