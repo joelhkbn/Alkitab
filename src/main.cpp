@@ -38,6 +38,7 @@
 #include "atlas_map.hpp"
 #include "atlas_art.hpp"
 #include "atlas_raster.hpp"
+#include "parables.hpp"
 
 namespace fs = std::filesystem;
 
@@ -52,15 +53,15 @@ constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_READ_MODE=1140, ID_
 constexpr UINT ID_PERICOPES=1141;
 constexpr UINT ID_VERSE_NOTE=1150, ID_VERSE_LISTS=1151, ID_EDITION_COMPARE=1152;
 constexpr UINT ID_RELATED=1153, ID_BULK_REFS=1154;
-constexpr UINT ID_VERSE_CARD=1155, ID_GUIDE=1156, ID_ATLAS=1157;
+constexpr UINT ID_VERSE_CARD=1155, ID_GUIDE=1156, ID_ATLAS=1157, ID_PARABLES=1158;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
 constexpr COLORREF paper=RGB(255,253,246), shell=RGB(237,234,225), navy=RGB(9,53,127),
                    cobalt=RGB(21,77,166), textColor=RGB(32,36,47), focusGold=RGB(251,234,183);
 constexpr size_t npos=std::numeric_limits<size_t>::max();
-const std::array<const wchar_t*,8> toolNames{L"Kitab",L"Cari",L"Salin",L"Penanda",L"Riwayat",L"A−",L"A+",L"Kartu Ayat"};
-const std::array<const wchar_t*,8> toolTips{L"Pilih kitab",L"Cari ayat (Ctrl+K)",L"Salin ayat + referensi (Ctrl+C)",
+const std::array<const wchar_t*,9> toolNames{L"Kitab",L"Cari",L"Salin",L"Penanda",L"Riwayat",L"A−",L"A+",L"Kartu Ayat",L"Perumpamaan"};
+const std::array<const wchar_t*,9> toolTips{L"Pilih kitab",L"Cari ayat (Ctrl+K)",L"Salin ayat + referensi (Ctrl+C)",
     L"Daftar penanda (Ctrl+Shift+D)",L"Bacaan sebelumnya",L"Perkecil huruf (Ctrl+−)",L"Perbesar huruf (Ctrl++)",
-    L"Buat Kartu Ayat (Ctrl+Shift+G)"};
+    L"Buat Kartu Ayat (Ctrl+Shift+G)",L"Perumpamaan Yesus (Ctrl+Shift+P)"};
 
 struct Edition { const wchar_t* file; const wchar_t* label; const wchar_t* display; const wchar_t* credit; bool demo; };
 constexpr Edition editions[]={
@@ -485,6 +486,7 @@ bool sameListEntry(const bible::verse_lists::Entry& a,const bible::verse_lists::
 #include "study_refs_dialog.hpp"
 #include "verse_card_dialog.hpp"
 #include "atlas_dialog.hpp"
+#include "parables_dialog.hpp"
 
 class VerseListsDialog final : public ReadingDialog {
 public:
@@ -719,6 +721,7 @@ private:
 
 #include "startup_guide.hpp"
 #include "verse_card_icon.inl"
+#include "parables_icon.inl"
 
 class Reader {
 public:
@@ -770,6 +773,7 @@ public:
             case bible::MenuShortcut::None: break;
         }
         if(ctrl&&shift&&!alt&&msg.wParam=='M') { if(!repeat) openAtlas(); return true; }
+        if(ctrl&&shift&&!alt&&msg.wParam=='P') { if(!repeat) openParables(); return true; }
         if(ctrl&&shift&&!alt&&msg.wParam=='G') { if(!repeat) verseCard(); return true; }
         if(ctrl&&msg.wParam=='K') { focusFind(); return true; }
         if(ctrl&&msg.wParam=='C'&&GetFocus()!=query) { copy(); return true; }
@@ -792,7 +796,7 @@ private:
     HWND booksLabel=nullptr,chaptersLabel=nullptr,passage=nullptr,reader=nullptr,prevChapter=nullptr,nextChapter=nullptr;
     HWND searchLabel=nullptr,query=nullptr,scope=nullptr,searchButton=nullptr,findPrevious=nullptr,findNext=nullptr,searchAll=nullptr;
     HWND results=nullptr,openResultButton=nullptr,closeResults=nullptr,status=nullptr,source=nullptr,tooltips=nullptr;
-    std::array<HWND,8> buttons{};
+    std::array<HWND,9> buttons{};
     std::array<HICON,7> icons{};
     HWND readModeToggle=nullptr;
     HMENU viewMenu=nullptr;
@@ -978,6 +982,7 @@ private:
         AppendMenuW(bahan,MF_STRING,ID_BULK_REFS,L"Kumpulkan Rujukan…");
         AppendMenuW(bahan,MF_STRING,ID_VERSE_CARD,L"Buat Kartu Ayat...\tCtrl+Shift+G");
         AppendMenuW(bahan,MF_STRING,ID_ATLAS,L"&Peta Alkitab...\tCtrl+Shift+M");
+        AppendMenuW(bahan,MF_STRING,ID_PARABLES,L"Peru&mpamaan Yesus...\tCtrl+Shift+P");
         AppendMenuW(help,MF_STRING,ID_GUIDE,L"&Panduan cepat...");
         AppendMenuW(help,MF_SEPARATOR,0,nullptr);
         AppendMenuW(help,MF_STRING,ID_ABOUT,L"Tentang & sumber teks");
@@ -1086,13 +1091,16 @@ private:
         }
         int s=px(22);
         int x=(r.left+r.right-s)/2, y=r.top+px(2);
-        if(i==7) drawVerseCardIcon(dc,x,y,s);
+        if(i==8) drawParablesIcon(dc,x,y,s);
+        else if(i==7) drawVerseCardIcon(dc,x,y,s);
         else if(icons[i]) DrawIconEx(dc,x,y,icons[i],s,s,0,nullptr,DI_NORMAL);
         else drawGlyph(dc,i,x,y,s);
         RECT tr{r.left+px(2),r.top+px(23),r.right-px(2),r.bottom-px(1)};
         auto old=ui?SelectObject(dc,ui):nullptr;
         SetBkMode(dc,TRANSPARENT); SetTextColor(dc,RGB(255,255,255));
-        const auto* caption=i==7&&tr.right-tr.left<px(62)?L"Kartu":toolNames[i];
+        const int textWidth=tr.right-tr.left;
+        const auto* caption=i==8&&textWidth<px(73)?(textWidth>=px(49)?L"Perump.":L"Cerita"):
+                            i==7&&textWidth<px(62)?L"Kartu":toolNames[i];
         DrawTextW(dc,caption,-1,&tr,DT_CENTER|DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX);
         if(old) SelectObject(dc,old);
         if(d.itemState&ODS_FOCUS) { InflateRect(&edge,-px(2),-px(2)); DrawFocusRect(dc,&edge); }
@@ -1134,10 +1142,10 @@ private:
         const int readingWidth=w-readingX-m;
         const bool wrapSearch=w<px(570);
         const int yTop=px(54), topList=px(102), ySearch=h-px(wrapSearch?85:57), topBottom=ySearch-gap;
-        const int extra=std::min(px(15),std::max(0,w-2*m-px(520)));
+        const int extra=std::min(px(22),std::max(0,w-2*m-px(485)));
         const int buttonStep=std::min(px(65),std::max(3,(w-2*m-extra)/static_cast<int>(buttons.size())));
         for(size_t i=0;i<buttons.size();++i)
-            resize(buttons[i],m+static_cast<int>(i)*buttonStep,px(4),std::min(px(62),buttonStep-2)+(i==7?extra:0),px(36));
+            resize(buttons[i],m+static_cast<int>(i)*buttonStep,px(4),std::min(px(62),buttonStep-2)+(i==8?extra:0),px(36));
         const int editionX=w-px(204), editionLabelX=w-px(246);
         const int modeW=px(93), modeX=editionLabelX-gap-modeW;
         const bool showMode=modeX>=bookX+px(37);
@@ -2356,6 +2364,23 @@ private:
         setStatus(std::wstring(oneChapter?L"Dibuka dari Ayat Terkait: ":L"Awal rentang Ayat Terkait dibuka: ")
             +bible::reference(data.verses[first])+L" · "+active->label);
     }
+    size_t lastParable=0;
+    void openParables() {
+        const HWND before=GetFocus();
+        ParablesDialog panel(instance,window,data,active?active->label:L"Demo",lastParable);
+        const auto result=panel.run();
+        lastParable=panel.rememberedIndex();
+        if(result==-1) setStatus(L"Jendela Perumpamaan Yesus tidak bisa dibuka.");
+        if(result!=IDOK||panel.opening>=locations.size()||panel.opening>=data.verses.size()) {
+            focusIfUseful(before);return;
+        }
+        auto [b,c]=locations[panel.opening];
+        if(b<0||c<0){focusIfUseful(before);return;}
+        const auto& verse=data.verses[panel.opening];
+        jump(b,c,verse.number);
+        focusIfUseful(reader);
+        setStatus(L"Dibuka dari Perumpamaan Yesus: "+bible::reference(verse));
+    }
     int atlasEra=0,atlasSite=0;
     void openAtlas() {
         const HWND before=GetFocus();
@@ -2512,6 +2537,7 @@ private:
             case ID_BULK_REFS: bulkReferences(); break;
             case ID_TOOLS+7: case ID_VERSE_CARD: verseCard(); break;
             case ID_ATLAS: openAtlas(); break;
+            case ID_TOOLS+8: case ID_PARABLES: openParables(); break;
             case ID_GUIDE: guide(false); break;
             case ID_ABOUT: about(); break;
             case ID_QUIT: SendMessageW(window,WM_CLOSE,0,0); break;

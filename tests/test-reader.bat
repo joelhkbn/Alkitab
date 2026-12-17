@@ -29,4 +29,8 @@ if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\atlas-raster-tests.obj" /Fe"build\atlas-raster-tests.exe" "tests\atlas-raster-tests.cpp" /link gdiplus.lib ole32.lib advapi32.lib
 if errorlevel 1 exit /b 1
 build\atlas-raster-tests.exe
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\parables-model-tests.obj" /Fe"build\parables-model-tests.exe" "tests\parables-model-tests.cpp"
+if errorlevel 1 exit /b 1
+build\parables-model-tests.exe
 exit /b %ERRORLEVEL%
