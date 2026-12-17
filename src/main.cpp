@@ -58,8 +58,8 @@ struct Ref { bool valid=false; int book=-1; int chapter=0; int first=0; int last
 struct BookmarkLock {
     HANDLE mutex=CreateMutexW(nullptr,FALSE,L"Local\\AlkitabKlasik.Penanda.v1");
     bool held=false;
-    BookmarkLock() {
-        if(mutex) { const DWORD rc=WaitForSingleObject(mutex,400); held=rc==WAIT_OBJECT_0||rc==WAIT_ABANDONED; }
+    explicit BookmarkLock(DWORD waitMs=400) {
+        if(mutex) { const DWORD rc=WaitForSingleObject(mutex,waitMs); held=rc==WAIT_OBJECT_0||rc==WAIT_ABANDONED; }
     }
     BookmarkLock(const BookmarkLock&)=delete;
     BookmarkLock& operator=(const BookmarkLock&)=delete;
@@ -289,6 +289,7 @@ private:
     int textPt=13;
     UINT dpi=96;
     bool rich=false,showNew=false,showingResults=false,syncing=false,searchHadAction=false,marksWritable=false,recentWritable=false;
+    bool endSessionHandled=false;
 
     int px(int n) const { return MulDiv(n,static_cast<int>(dpi),96); }
     HWND child(const wchar_t* cls,const wchar_t* title,DWORD style,UINT id=0,DWORD ex=0) {
@@ -371,6 +372,16 @@ private:
                 break;
             }
             case WM_PAINT: paint(); return 0;
+            case WM_QUERYENDSESSION:
+                endSessionHandled=false;
+                return TRUE;
+            case WM_ENDSESSION:
+                if(w&&!endSessionHandled) {
+                    // Give Windows a prompt response: checkpoint small local state, with no modal dialog.
+                    endSessionHandled=flushRecent(100);
+                    save();
+                }
+                return 0;
             case WM_CLOSE:
                 if(!flushRecent()&&IsWindowVisible(window)) {
                     const int choice=MessageBoxW(window,
@@ -1280,9 +1291,9 @@ private:
         const Mark record{at,title};
         if(putRecent(recent,record)&&recentWritable) putRecent(recentPending,record);
     }
-    bool flushRecent() {
+    bool flushRecent(DWORD waitMs=400) {
         if(!active||recentPending.empty()) return true;
-        BookmarkLock lock;
+        BookmarkLock lock(waitMs);
         if(!lock.held) return false;
         const std::wstring section=recentSection();
         std::vector<Mark> merged;

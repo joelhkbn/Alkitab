@@ -10,6 +10,7 @@
 - Ctrl+H membuka hingga 10 lokasi bacaan terakhir per edisi. Riwayat tetap lokal dan tidak menyimpan kata pencarian.
 - Saat lompat ke ayat, tetap tampilkan sedikit konteks di atasnya jika ruang cukup.
 - Riwayat bisa dihapus khusus untuk edisi aktif, dengan konfirmasi. Posisi baca dan penanda tetap utuh.
+- Posisi baca dan riwayat yang belum disimpan dicoba disimpan saat Windows mengonfirmasi akhir sesi. Pembatalan tidak mengubah data; teruji dengan simulasi pesan Windows, bukan restart sungguhan.
 - Jendela menyesuaikan area layar; label status edisi tidak saling tumpang tindih.
 - Paket portable membaca data hanya dari folder `data` sendiri. Paket tidak dibuat bila edisi yang dipin hilang atau berubah.
 - Checkout publik tetap hanya berisi kode dan teks demo; lihat panduan untuk menyiapkan edisi dari sumber masing-masing.

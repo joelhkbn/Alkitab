@@ -23,6 +23,7 @@ try {
   Run 'Per-edition reading history' {& $shell -NoProfile -File .\tests\history-smoke.ps1}
   Run 'Keyboard labels and focus' {& $shell -NoProfile -File .\tests\keyboard-focus-smoke.ps1}
   Run 'Exact verse with viewport context' {& $shell -NoProfile -File .\tests\verse-context-smoke.ps1}
+  Run 'Windows session-end message simulation' {& $shell -NoProfile -File .\tests\reader-lifecycle-smoke.ps1}
  } else { Run 'Clean source demo build' {& $shell -NoProfile -File .\tests\clean-source-smoke.ps1} }
  $runtime=$null
  $pyArgs=@()
