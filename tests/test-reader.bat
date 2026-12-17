@@ -17,4 +17,8 @@ if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\reader_shortcuts_tests.obj" /Fe"build\reader_shortcuts_tests.exe" "tests\reader_shortcuts_tests.cpp"
 if errorlevel 1 exit /b 1
 build\reader_shortcuts_tests.exe
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /permissive- /utf-8 /W4 /WX /EHsc /I"src" /Fo"build\compact-results-tests.obj" /Fe"build\compact-results-tests.exe" "tests\compact-results-tests.cpp"
+if errorlevel 1 exit /b 1
+build\compact-results-tests.exe
 exit /b %ERRORLEVEL%

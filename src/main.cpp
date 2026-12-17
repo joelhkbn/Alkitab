@@ -22,6 +22,7 @@
 #include "clipboard_format.hpp"
 #include "reader.hpp"
 #include "reader_shortcuts.hpp"
+#include "result_layout.hpp"
 
 namespace fs = std::filesystem;
 
@@ -574,14 +575,24 @@ private:
         resize(chaptersLabel,chapterX,yTop+px(26),chapterWidth,px(20));
         resize(booksBox,bookX,topList,bookWidth,topBottom-topList);
         resize(chaptersBox,chapterX,topList,chapterWidth,topBottom-topList);
-        const int resultBar=px(32), passageTop=yTop+px(20), passageH=px(24);
+        const int passageTop=yTop+px(20), passageH=px(24);
         resize(passage,readingX,passageTop,readingWidth-px(62),passageH);
         resize(prevChapter,w-m-px(58),passageTop,px(27),passageH);
         resize(nextChapter,w-m-px(27),passageTop,px(27),passageH);
         resize(reader,readingX,topList,readingWidth,topBottom-topList);
-        resize(results,readingX,topList,readingWidth,topBottom-topList-(showingResults?resultBar:0));
-        resize(openResultButton,readingX,topBottom-px(28),px(110),px(25));
-        resize(closeResults,readingX+px(116),topBottom-px(28),px(82),px(25));
+        const auto actions=bible::fit_result_actions(readingWidth,topBottom-topList,dpi);
+        const bool showActions=showingResults&&actions.visible;
+        const HWND focused=GetFocus();
+        resize(results,readingX,topList,readingWidth,showActions?actions.listHeight:topBottom-topList);
+        if(showActions) {
+            resize(openResultButton,readingX+actions.openX,topList+actions.openY,actions.openWidth,actions.buttonHeight);
+            resize(closeResults,readingX+actions.closeX,topList+actions.closeY,actions.closeWidth,actions.buttonHeight);
+        }
+        for(HWND button:{openResultButton,closeResults}) {
+            if(button&&(((GetWindowLongPtrW(button,GWL_STYLE)&WS_VISIBLE)!=0)!=showActions))
+                ShowWindow(button,showActions?SW_SHOWNA:SW_HIDE);
+        }
+        if(showingResults&&!showActions&&(focused==openResultButton||focused==closeResults)) focusIfUseful(results);
         if(rich&&reader) {
             RECT box{}; GetClientRect(reader,&box);
             box.left+=px(13); box.right-=px(14); box.top+=px(8); box.bottom-=px(4);
@@ -810,7 +821,7 @@ private:
     void resultView(bool yes) {
         showingResults=yes;
         ShowWindow(reader,yes?SW_HIDE:SW_SHOW);
-        for(HWND h:{results,openResultButton,closeResults}) ShowWindow(h,yes?SW_SHOW:SW_HIDE);
+        ShowWindow(results,yes?SW_SHOW:SW_HIDE);
         EnableWindow(prevChapter,!yes&&currentChapter()&&(at.book>0||at.chapter>0));
         EnableWindow(nextChapter,!yes&&currentChapter()&&(at.book+1<static_cast<int>(books.size())||
             at.chapter+1<static_cast<int>(books[at.book].chapters.size())));
@@ -1057,7 +1068,7 @@ private:
         resultView(true);
         SendMessageW(results,WM_SETREDRAW,TRUE,0);
         InvalidateRect(results,nullptr,TRUE); SetFocus(results);
-        std::wstring msg=std::to_wstring(matches.size())+L" hasil · "+active->label+L" · Enter atau klik dua kali untuk buka";
+        std::wstring msg=std::to_wstring(matches.size())+L" hasil · "+active->label+L" · Enter: buka · Esc: tutup";
         if(visible<matches.size()) msg+=L" · menampilkan 2.000 pertama";
         setStatus(msg);
     }
