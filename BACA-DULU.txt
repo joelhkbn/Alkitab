@@ -22,6 +22,9 @@ Edisi dalam paket preview lengkap:
 - AGS: Alkitab Gratis untuk Semua, bahasa Indonesia, draf Perjanjian Baru saja.
 - WEB: World English Bible, bahasa Inggris, Perjanjian Lama dan Baru.
 Nomor ayat mengikuti edisi yang dipilih. TB dan TB2 tidak disertakan.
+Judul perikop penerbit muncul sebelum ayat pembuka pada AYT jika datanya
+terpasang. Judul bukan bagian dari kutipan ayat. Edisi lain tidak meminjam
+judul AYT. Atribusi dan lisensi ada di data\AYT-HEADINGS-NOTICE.txt.
 Build dari kode sumber tanpa edisi di atas hanya menampilkan DEMO (teks uji).
 Untuk menyiapkan edisi penuh, lihat docs/DATA-SETUP.md di repo.
 

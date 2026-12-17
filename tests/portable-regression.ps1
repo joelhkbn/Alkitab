@@ -1,4 +1,4 @@
-param([string]$Archive = (Join-Path (Split-Path -Parent $PSScriptRoot) 'Alkitab-Klasik-Preview-0.1-Windows-x64.zip'),[switch]$ReferenceTools)
+param([string]$Archive = (Join-Path (Split-Path -Parent $PSScriptRoot) 'Alkitab-Klasik-Preview-0.1-Windows-x64.zip'),[switch]$ReferenceTools,[switch]$AytHeadings)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $dir=Join-Path $root ('build\qa-portable '+[Guid]::NewGuid().ToString('N'))
@@ -15,6 +15,11 @@ try {
    & (Join-Path $PSScriptRoot $suite) -Binary (Join-Path $portable 'Alkitab-Klasik.exe')
    if($LASTEXITCODE -ne 0){throw "Portable suite failed: $suite ($LASTEXITCODE)"}
   }
+ }
+ if($AytHeadings){
+  $LASTEXITCODE=0
+  & (Join-Path $PSScriptRoot 'pericope-ui-smoke.ps1') -Binary (Join-Path $portable 'Alkitab-Klasik.exe')
+  if($LASTEXITCODE -ne 0){throw "Portable pericope UI suite failed ($LASTEXITCODE)"}
  }
  Add-Type -Path $probe
  $otherData=Join-Path $outer 'data'
@@ -95,7 +100,7 @@ try {
   }
  }
  $relative=@('Paket Unicode é\Alkitab-Klasik.exe','Paket Unicode é\BACA-DULU.txt','Paket Unicode é\data\ayt.tsv','Paket Unicode é\data\ags.tsv','Paket Unicode é\data\web.tsv','Paket Unicode é\data\NOTICES.txt','Paket Unicode é\data\sample.tsv','data\sample.tsv','Executable saja\Alkitab-Klasik.exe','Edisi gagal\Alkitab-Klasik.exe','Edisi gagal\data\ayt.tsv','Edisi gagal\data\ags.tsv')
- foreach($sidecar in @('crossrefs.tsv','CROSSREFS-NOTICE.txt')){
+ foreach($sidecar in @('crossrefs.tsv','CROSSREFS-NOTICE.txt','ayt-headings.tsv','AYT-HEADINGS-NOTICE.txt')){
   $sidecarPath=Join-Path (Join-Path $portable 'data') $sidecar
   Remove-PortableTestArtifact $sidecarPath
  }

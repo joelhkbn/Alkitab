@@ -14,7 +14,9 @@ try {
  $builtData=Join-Path $clone 'build\data'
  if(!(Test-Path -LiteralPath $binary -PathType Leaf)){throw 'Missing demo executable'}
  if(@(Get-ChildItem -LiteralPath $builtData -File -Filter '*.tsv').Name -ne 'sample.tsv' -or @(Get-ChildItem -LiteralPath $builtData -File -Filter '*.tsv').Count -ne 1){throw 'Unexpected corpus files in demo build'}
- if(Test-Path -LiteralPath (Join-Path $builtData 'CROSSREFS-NOTICE.txt')){throw 'Unexpected optional cross-reference notice in demo build'}
+ foreach($notice in @('CROSSREFS-NOTICE.txt','AYT-HEADINGS-NOTICE.txt')){
+  if(Test-Path -LiteralPath (Join-Path $builtData $notice)){throw "Unexpected optional notice in demo build: $notice"}
+ }
  Add-Type -Path (Join-Path $PSScriptRoot 'BibleUiProbe.cs')
  $start=[Diagnostics.ProcessStartInfo]::new()
  $start.FileName=$binary

@@ -15,33 +15,44 @@ try {
  & $p -BuildDir $inputDir -OutputPath $out | Out-Null
  $good=(Get-FileHash -LiteralPath $out).Hash
  Write-Output 'PASS valid archive created and replaced safely under Unicode path'
- $crossData=Join-Path $inputDir 'data\crossrefs.tsv'
- $crossNotice=Join-Path $inputDir 'data\CROSSREFS-NOTICE.txt'
+ $packs=@(
+  @{Data='crossrefs.tsv'; Notice='CROSSREFS-NOTICE.txt'; Label='Cross-reference'; Flag='RequireCrossReferences'}
+  @{Data='ayt-headings.tsv'; Notice='AYT-HEADINGS-NOTICE.txt'; Label='AYT heading'; Flag='RequireAytHeadings'}
+ )
+ $options=@{}
  function Assert-RejectedWithoutReplacing([string]$reason) {
   $rejected=$false
-  try {& $p -BuildDir $inputDir -OutputPath $out -RequireCrossReferences | Out-Null}
+  try {& $p -BuildDir $inputDir -OutputPath $out @options | Out-Null}
   catch {if($_.Exception.Message -notmatch $reason){throw};$rejected=$true}
-  if(!$rejected -or (Get-FileHash -LiteralPath $out).Hash -ne $good){throw 'Failed cross-reference validation did not preserve previous archive.'}
+  if(!$rejected -or (Get-FileHash -LiteralPath $out).Hash -ne $good){throw 'Failed support-pack validation did not preserve previous archive.'}
  }
- Assert-RejectedWithoutReplacing 'required for this preview'
- [IO.File]::WriteAllText($crossData,"Synthetic fixture; not publisher data.`n",[Text.UTF8Encoding]::new($false))
- Assert-RejectedWithoutReplacing 'requires data and its notice together'
- $digest=(Get-FileHash -LiteralPath $crossData -Algorithm SHA256).Hash
- [IO.File]::WriteAllText($crossNotice,"Synthetic notice.`r`nSHA-256 crossrefs.tsv: $digest`r`n",[Text.UTF8Encoding]::new($false))
- & $p -BuildDir $inputDir -OutputPath $out -RequireCrossReferences | Out-Null
+ $added=@()
+ foreach($pack in $packs) {
+  $options[$pack.Flag]=$true
+  $dataset=Join-Path $inputDir ('data\'+$pack.Data)
+  $notice=Join-Path $inputDir ('data\'+$pack.Notice)
+  Assert-RejectedWithoutReplacing 'required for this preview'
+  [IO.File]::WriteAllText($dataset,"Synthetic fixture; not publisher data.`n",[Text.UTF8Encoding]::new($false))
+  Assert-RejectedWithoutReplacing 'requires data and its notice together'
+  $digest=(Get-FileHash -LiteralPath $dataset -Algorithm SHA256).Hash
+  [IO.File]::WriteAllText($notice,"Synthetic notice.`r`nSHA-256 $($pack.Data): $digest`r`n",[Text.UTF8Encoding]::new($false))
+  Add-Content -LiteralPath $dataset -Value 'intentionally changed QA data'
+  Assert-RejectedWithoutReplacing 'checksum mismatch'
+  Remove-Item -LiteralPath $dataset
+  Assert-RejectedWithoutReplacing 'requires data and its notice together'
+  [IO.File]::WriteAllText($dataset,"Synthetic fixture; not publisher data.`n",[Text.UTF8Encoding]::new($false))
+  $added+=@(('data/'+$pack.Data),('data/'+$pack.Notice))
+ }
+ & $p -BuildDir $inputDir -OutputPath $out @options | Out-Null
  Add-Type -AssemblyName System.IO.Compression.FileSystem
  $archive=[IO.Compression.ZipFile]::OpenRead($out)
  try {
   $names=@($archive.Entries | ForEach-Object FullName)
-  if($names.Count -ne ($expected.Count+2) -or 'data/crossrefs.tsv' -notin $names -or 'data/CROSSREFS-NOTICE.txt' -notin $names){throw 'Required preview omitted the cross-reference pair.'}
+  $omitted=@($added | Where-Object {$_ -notin $names})
+  if($names.Count -ne ($expected.Count+$added.Count) -or $omitted.Count){throw 'Required preview omitted a support pair.'}
  } finally {$archive.Dispose()}
  $good=(Get-FileHash -LiteralPath $out).Hash
- Add-Content -LiteralPath $crossData -Value 'intentionally changed QA data'
- Assert-RejectedWithoutReplacing 'Cross-reference checksum mismatch'
- Remove-Item -LiteralPath $crossData
- Assert-RejectedWithoutReplacing 'requires data and its notice together'
- Remove-Item -LiteralPath $crossNotice
- Write-Output 'PASS cross-reference pair and required gate; partial or corrupt pair preserves prior ZIP'
+ Write-Output 'PASS cross-references and AYT headings in required preview; missing, partial or corrupt pair preserves prior ZIP'
  Add-Content -LiteralPath (Join-Path $inputDir 'data\ayt.tsv') -Value 'intentionally corrupt QA row'
  $rejected=$false
  try {& $p -BuildDir $inputDir -OutputPath $out | Out-Null}
@@ -56,7 +67,7 @@ try {
  if(!$rejected -or (Get-FileHash -LiteralPath $out).Hash -ne $good){throw 'Incomplete package was not safely rejected.'}
  Write-Output 'PASS missing edition rejected and last valid ZIP preserved'
 } finally {
- foreach($f in ($expected+@('data\crossrefs.tsv','data\CROSSREFS-NOTICE.txt'))){$path=Join-Path $inputDir $f;if(Test-Path -LiteralPath $path -PathType Leaf){Remove-Item -LiteralPath $path}}
+ foreach($f in ($expected+@('data\crossrefs.tsv','data\CROSSREFS-NOTICE.txt','data\ayt-headings.tsv','data\AYT-HEADINGS-NOTICE.txt'))){$path=Join-Path $inputDir $f;if(Test-Path -LiteralPath $path -PathType Leaf){Remove-Item -LiteralPath $path}}
  if(Test-Path -LiteralPath $out -PathType Leaf){Remove-Item -LiteralPath $out}
  foreach($p in @((Join-Path $inputDir 'data'),$inputDir,$scenario)){
   if((Test-Path -LiteralPath $p -PathType Container) -and !(Get-ChildItem -LiteralPath $p -Force)){Remove-Item -LiteralPath $p}

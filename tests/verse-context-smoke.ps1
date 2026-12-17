@@ -134,7 +134,10 @@ try {
 
   Find-Passage 'Yoh 3:1'
   $v=Inspect-Context 1
-  Test-Context ($v.Offset -eq 0 -and $v.TopVerse -eq 1 -and $v.Caret -eq 0) "chapter first verse does not overscroll at width $width"
+  Report-Inspection 'Yoh 3:1' $v
+  $hasOfficialOpeningTitle=(Text-Of 1008) -match '^Arti Dilahirkan Kembali(?:\r\n|\r|\n)'
+  $leadingFits=if($hasOfficialOpeningTitle){$v.Offset -ge 1 -and $v.TargetChar -gt 0 -and $v.TopVerse -eq 0}else{$v.Offset -eq 0 -and $v.TargetChar -eq 0 -and $v.TopVerse -eq 1}
+  Test-Context ($v.Top -eq 0 -and $v.Caret -eq $v.TargetChar -and $leadingFits) "chapter first verse and any official heading do not overscroll at width $width"
  }
  Resize-Reader 1080 690
  Find-Passage 'Mzm 119:105'

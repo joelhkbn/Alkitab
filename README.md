@@ -28,3 +28,7 @@ Lihat [data untuk menu Bahan](docs/data-fitur.md) dan [rencana Big QA](docs/big-
 Untuk Ayat Terkait, siapkan pasangan data dengan [panduan rujukan silang](docs/data-rujukan-silang.md). Data rujukan berisi alamat ayat, bukan kutipan dari internet. Kumpulkan Rujukan menggunakan edisi yang sudah dipasang. Lihat [alur studi, contoh input, dan batas sprint](docs/sprint-studi-offline.md).
 
 Paket yang menyertakan Ayat Terkait dapat diverifikasi dengan tests/run-qa.ps1 -ReferenceTools. Flag ini mensyaratkan data rujukan dan catatan lisensi saat membuat ZIP uji.
+
+## Judul perikop AYT
+
+Judul resmi AYT ditampilkan sebelum ayat pembuka di panel bacaan. Judul bukan kutipan ayat dan tidak diterapkan pada AGS, WEB, atau DEMO. Untuk build dari sumber, ikuti [panduan data perikop](docs/data-perikop-ayt.md). Paket lengkap dapat diuji dengan tests/run-qa.ps1 -ReferenceTools -AytHeadings.

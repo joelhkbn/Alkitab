@@ -25,6 +25,7 @@
 #include "bulk_references.hpp"
 #include "cross_refs.hpp"
 #include "edition_compare.hpp"
+#include "pericope_headings.hpp"
 #include "reader.hpp"
 #include "reader_shortcuts.hpp"
 #include "result_layout.hpp"
@@ -41,6 +42,7 @@ constexpr UINT ID_FIND_ALL=1014, ID_RESULTS=1015, ID_STATUS=1016, ID_SOURCE=1017
 constexpr UINT ID_CLOSE_RESULTS=1018, ID_GO_RESULT=1019, ID_ABOUT=1020, ID_QUIT=1021;
 constexpr UINT ID_TOOLS=1100, ID_BOOKMARK_ADD=1110, ID_BOOKMARK_REMOVE=1111, ID_BOOKMARK_TOGGLE=1112;
 constexpr UINT ID_RECENT_MENU=1120, ID_RECENT_CLEAR=1130, ID_READ_MODE=1140, ID_BOOKMARK_BASE=1200, ID_RECENT_BASE=1300;
+constexpr UINT ID_PERICOPES=1141;
 constexpr UINT ID_VERSE_NOTE=1150, ID_VERSE_LISTS=1151, ID_EDITION_COMPARE=1152;
 constexpr UINT ID_RELATED=1153, ID_BULK_REFS=1154;
 constexpr size_t MAX_BOOKMARKS=30, MAX_RECENT=10;
@@ -63,7 +65,7 @@ struct Chapter { int number=0; std::vector<size_t> indexes; };
 struct Book { std::wstring name; bool newer=false; std::vector<Chapter> chapters; };
 struct Position { int book=-1; int chapter=-1; int verse=0; };
 struct Mark { Position at; std::wstring title; };
-struct Span { LONG start, end; size_t index; };
+struct Span { LONG start, end; size_t index; LONG leading; };
 struct Ref { bool valid=false; int book=-1; int chapter=0; int first=0; int last=0; int lastChapter=0; };
 struct BookmarkLock {
     HANDLE mutex=CreateMutexW(nullptr,FALSE,L"Local\\AlkitabKlasik.Penanda.v1");
@@ -765,6 +767,7 @@ private:
     std::vector<const Edition*> available;
     bible::Data data;
     bible::cross_refs::Index crossReferences;
+    bible::PericopeHeadings pericopes;
     std::vector<Book> books;
     std::vector<std::pair<int,int>> locations;
     std::vector<int> visibleBooks;
@@ -784,6 +787,7 @@ private:
     bool rich=false,showNew=false,showingResults=false,syncing=false,searchHadAction=false,marksWritable=false,recentWritable=false;
     bool endSessionHandled=false;
     bool readingOnly=false;
+    bool showPericopes=true,pericopesTried=false;
 
     int px(int n) const { return MulDiv(n,static_cast<int>(dpi),96); }
     HWND child(const wchar_t* cls,const wchar_t* title,DWORD style,UINT id=0,DWORD ex=0) {
@@ -930,6 +934,7 @@ private:
         AppendMenuW(view,MF_STRING,ID_RECENT_MENU,L"Daftar bacaan terbaru\tCtrl+H");
         AppendMenuW(view,MF_SEPARATOR,0,nullptr);
         AppendMenuW(view,MF_STRING|MF_UNCHECKED,ID_READ_MODE,L"Mode Baca");
+        AppendMenuW(view,MF_STRING|MF_GRAYED|MF_CHECKED,ID_PERICOPES,L"Judul perikop AYT");
         AppendMenuW(view,MF_STRING,ID_TOOLS+5,L"Perkecil huruf");
         AppendMenuW(view,MF_STRING,ID_TOOLS+6,L"Perbesar huruf");
         AppendMenuW(bahan,MF_STRING,ID_VERSE_NOTE,L"Catatan Ayat…");
@@ -1245,6 +1250,7 @@ private:
         }
         const bool oldHistorySaved=flushRecent();
         data=std::move(candidate); active=want;
+        updatePericopeMenu();
         history.clear(); marks.clear();
         searchHadAction=false;
         clearSearchResults(true);
@@ -1362,38 +1368,110 @@ private:
         SetWindowTextW(passage,name.c_str());
         layout();
     }
+    bool pericopesAvailable() const {
+        return active&&std::wstring_view(active->label)==L"AYT"&&pericopes.state==bible::PericopeState::ready;
+    }
+    void updatePericopeMenu() {
+        if(active&&std::wstring_view(active->label)==L"AYT"&&!pericopesTried) {
+            pericopesTried=true;
+            if(!dataDir.empty()) try { pericopes=bible::load_pericopes(dataDir/L"ayt-headings.tsv"); } catch(...) {}
+        }
+        if(viewMenu) {
+            CheckMenuItem(viewMenu,ID_PERICOPES,MF_BYCOMMAND|(pericopesAvailable()&&showPericopes?MF_CHECKED:MF_UNCHECKED));
+            EnableMenuItem(viewMenu,ID_PERICOPES,MF_BYCOMMAND|(pericopesAvailable()?MF_ENABLED:MF_GRAYED));
+            DrawMenuBar(window);
+        }
+    }
+    std::pair<size_t,LONG> pointInVerse(LONG offset) const {
+        if(spans.empty()) return {npos,0};
+        auto found=std::upper_bound(spans.cbegin(),spans.cend(),offset,
+            [](LONG p,const Span& verse){return p<verse.leading;});
+        if(found!=spans.cbegin()) --found;
+        return {found->index,std::clamp(offset-found->start,0L,found->end-found->start)};
+    }
+    LONG pointFromVerse(const std::pair<size_t,LONG>& point) const {
+        const auto found=std::find_if(spans.cbegin(),spans.cend(),[&](const Span& s){return s.index==point.first;});
+        return found==spans.cend()?0:found->start+std::clamp(point.second,0L,found->end-found->start);
+    }
+    void togglePericopes() {
+        if(!pericopesAvailable()) {
+            setStatus(L"Judul perikop tersedia untuk paket AYT yang memuat data judul."); return;
+        }
+        const int top=firstVisibleVerse();
+        DWORD first=0,last=0;
+        SendMessageW(reader,EM_GETSEL,reinterpret_cast<WPARAM>(&first),reinterpret_cast<LPARAM>(&last));
+        const auto from=pointInVerse(static_cast<LONG>(first)), to=pointInVerse(static_cast<LONG>(last));
+        showPericopes=!showPericopes;
+        updatePericopeMenu();
+        render();
+        SendMessageW(reader,EM_SETSEL,pointFromVerse(from),pointFromVerse(to));
+        scrollToVerse(top);
+        setStatus(showPericopes?L"Judul perikop AYT ditampilkan.":L"Judul perikop AYT disembunyikan.");
+    }
     void render() {
         auto ch=currentChapter();
         if(!ch) return;
         spans.clear();
         std::wstring block;
-        LONG from=-1,to=-1;
+        const std::wstring_view newline=rich?L"\r":L"\r\n";
+        const bool titled=showPericopes&&pericopesAvailable();
+        std::vector<std::pair<LONG,LONG>> headingRuns, highlightRuns;
+        LONG from=-1;
         for(size_t id:ch->indexes) {
             const auto& v=data.verses[id];
+            const LONG beginning=static_cast<LONG>(block.size());
+            const auto* headings=titled?bible::pericopes_at(pericopes,v.book,v.chapter,v.number):nullptr;
+            if(headings) for(const auto& title:*headings) {
+                std::wstring_view lines(title);
+                while(!lines.empty()) {
+                    const auto next=lines.find(L'\n');
+                    auto line=lines.substr(0,next);
+                    if(!line.empty()) {
+                        const LONG low=static_cast<LONG>(block.size());
+                        block+=line;
+                        headingRuns.emplace_back(low,static_cast<LONG>(block.size()));
+                        block+=newline;
+                    }
+                    if(next==std::wstring_view::npos) break;
+                    lines.remove_prefix(next+1);
+                }
+            }
             LONG lo=static_cast<LONG>(block.size());
             block+=std::to_wstring(v.number); block+=L"  ";
             for(wchar_t letter:v.text) block+=letter==L'\r'||letter==L'\n'?L' ':letter;
             LONG hi=static_cast<LONG>(block.size());
-            spans.push_back(Span{lo,hi,id});
+            spans.push_back(Span{lo,hi,id,beginning});
             if(v.number>=at.verse&&at.verse>0&&v.number<=std::max(at.verse,selectedUntil)) {
                 if(from<0) from=lo;
-                to=hi;
+                if(!highlightRuns.empty()&&highlightRuns.back().second+static_cast<LONG>(newline.size())==lo)
+                    highlightRuns.back().second=hi;
+                else highlightRuns.emplace_back(lo,hi);
             }
-            block+=rich?L"\r":L"\r\n";
+            block+=newline;
         }
         SendMessageW(reader,WM_SETREDRAW,FALSE,0);
         SetWindowTextW(reader,block.c_str());
         if(rich) {
             SendMessageW(reader,EM_SETSEL,0,-1);
             PARAFORMAT2 pf{}; pf.cbSize=sizeof(pf);
-            pf.dwMask=PFM_SPACEAFTER|PFM_LINESPACING;
+            pf.dwMask=PFM_SPACEBEFORE|PFM_SPACEAFTER|PFM_LINESPACING;
             pf.dySpaceAfter=105; pf.bLineSpacingRule=5; pf.dyLineSpacing=23;
             SendMessageW(reader,EM_SETPARAFORMAT,0,reinterpret_cast<LPARAM>(&pf));
-            CHARFORMAT2W cf{}; cf.cbSize=sizeof(cf); cf.dwMask=CFM_BACKCOLOR|CFM_COLOR; cf.dwEffects=CFE_AUTOBACKCOLOR;
+            CHARFORMAT2W cf{}; cf.cbSize=sizeof(cf); cf.dwMask=CFM_BACKCOLOR|CFM_COLOR|CFM_BOLD; cf.dwEffects=CFE_AUTOBACKCOLOR;
             cf.crTextColor=textColor;
             SendMessageW(reader,EM_SETCHARFORMAT,SCF_SELECTION,reinterpret_cast<LPARAM>(&cf));
-            if(from>=0) {
-                SendMessageW(reader,EM_SETSEL,from,to);
+            if(!headingRuns.empty()) {
+                cf.dwMask=CFM_BOLD|CFM_COLOR; cf.dwEffects=CFE_BOLD; cf.crTextColor=navy;
+                pf.dwMask=PFM_SPACEBEFORE|PFM_SPACEAFTER;
+                pf.dySpaceBefore=90; pf.dySpaceAfter=55;
+                for(const auto& [lo,hi]:headingRuns) {
+                    SendMessageW(reader,EM_SETSEL,lo,hi);
+                    SendMessageW(reader,EM_SETCHARFORMAT,SCF_SELECTION,reinterpret_cast<LPARAM>(&cf));
+                    SendMessageW(reader,EM_SETPARAFORMAT,0,reinterpret_cast<LPARAM>(&pf));
+                }
+            }
+            for(const auto& [lo,hi]:highlightRuns) {
+                SendMessageW(reader,EM_SETSEL,lo,hi);
                 cf.dwMask=CFM_BACKCOLOR; cf.dwEffects=0; cf.crBackColor=focusGold;
                 SendMessageW(reader,EM_SETCHARFORMAT,SCF_SELECTION,reinterpret_cast<LPARAM>(&cf));
             }
@@ -1410,11 +1488,13 @@ private:
             SendMessageW(reader,EM_LINEFROMCHAR,static_cast<WPARAM>(position),0);
     }
     void keepPreviousVerseInView(LONG position) {
-        if(position<=0||spans.size()<2) return;
+        if(position<=0||spans.empty()) return;
         const auto target=std::lower_bound(spans.cbegin(),spans.cend(),position,
             [](const Span& s,LONG p){ return s.start<p; });
-        if(target==spans.cbegin()||target==spans.cend()||target->start!=position) return;
-        const LRESULT selected=visualLineAt(position), previous=visualLineAt((target-1)->start);
+        if(target==spans.cend()||target->start!=position) return;
+        const LONG anchor=target->leading<target->start?target->leading:
+            target!=spans.cbegin()?(target-1)->start:target->start;
+        const LRESULT selected=visualLineAt(position), previous=visualLineAt(anchor);
         const LRESULT first=SendMessageW(reader,EM_GETFIRSTVISIBLELINE,0,0);
         if(previous<0||selected<=previous||first<0) return;
         RECT viewport{};
@@ -1443,7 +1523,7 @@ private:
         const LRESULT position=SendMessageW(reader,EM_LINEINDEX,static_cast<WPARAM>(top),0);
         if(position<0) return 0;
         auto found=std::upper_bound(spans.begin(),spans.end(),position,
-            [](LRESULT p,const Span& verse){ return p<verse.start; });
+            [](LRESULT p,const Span& verse){ return p<verse.leading; });
         if(found!=spans.begin()) --found;
         return data.verses[found->index].number;
     }
@@ -1452,7 +1532,7 @@ private:
         auto it=std::find_if(spans.begin(),spans.end(),
             [&](const Span& s){ return data.verses[s.index].number==verse; });
         if(it==spans.end()) return;
-        const LRESULT target=visualLineAt(it->start);
+        const LRESULT target=visualLineAt(it->leading);
         const LRESULT current=SendMessageW(reader,EM_GETFIRSTVISIBLELINE,0,0);
         if(target>=0&&current>=0&&target!=current) SendMessageW(reader,EM_LINESCROLL,0,target-current);
     }
@@ -1629,6 +1709,7 @@ private:
     void copy() {
         if(spans.empty()||!active) { setStatus(L"Belum ada ayat untuk disalin."); return; }
         std::vector<size_t> pending;
+        bool explicitSelection=false;
         if(showingResults) {
             LRESULT atRow=SendMessageW(results,LB_GETCURSEL,0,0);
             if(atRow>=0&&static_cast<size_t>(atRow)<matches.size()) pending.push_back(matches[static_cast<size_t>(atRow)]);
@@ -1636,12 +1717,13 @@ private:
             DWORD a=0,b=0;
             SendMessageW(reader,EM_GETSEL,reinterpret_cast<WPARAM>(&a),reinterpret_cast<LPARAM>(&b));
             if(a>b) std::swap(a,b);
+            explicitSelection=a!=b;
             for(const Span& span:spans) {
                 const auto& v=data.verses[span.index];
                 bool included=a!=b?static_cast<LONG>(b)>span.start&&static_cast<LONG>(a)<span.end:
                     (at.verse>0&&selectedUntil>at.verse&&static_cast<LONG>(a)<=spans.front().start)?
                        (v.number>=at.verse&&v.number<=selectedUntil):
-                       (static_cast<LONG>(a)>=span.start&&static_cast<LONG>(a)<=span.end);
+                       (static_cast<LONG>(a)>=span.leading&&static_cast<LONG>(a)<=span.end);
                 if(included) pending.push_back(span.index);
             }
             if(a==b&&selectedUntil>at.verse&&at.verse>0&&!pending.empty()&&data.verses[pending.front()].number==at.verse) {
@@ -1651,6 +1733,9 @@ private:
                     if(v>=at.verse&&v<=selectedUntil) pending.push_back(span.index);
                 }
             }
+        }
+        if(pending.empty()&&explicitSelection) {
+            setStatus(L"Pilih teks ayat untuk disalin, bukan judul perikop."); return;
         }
         if(pending.empty()) pending.push_back(spans.front().index);
         const auto payload=bible::format_selection_copy(data,pending,active->label);
@@ -2006,7 +2091,7 @@ private:
         SendMessageW(reader,EM_GETSEL,reinterpret_cast<WPARAM>(&first),reinterpret_cast<LPARAM>(&last));
         const LONG pos=static_cast<LONG>(std::min(first,last));
         auto it=std::upper_bound(spans.cbegin(),spans.cend(),pos,
-            [](LONG index,const Span& s){return index<s.start;});
+            [](LONG index,const Span& s){return index<s.leading;});
         if(it!=spans.cbegin()) --it;
         return it->index<data.verses.size()?&data.verses[it->index]:nullptr;
     }
@@ -2317,6 +2402,7 @@ private:
             case ID_RECENT_MENU: recentMenu(); break;
             case ID_RECENT_CLEAR: clearRecent(); break;
             case ID_READ_MODE: if(notification==BN_CLICKED) setReadingMode(!readingOnly); break;
+            case ID_PERICOPES: togglePericopes(); break;
             case ID_VERSE_NOTE: verseNote(); break;
             case ID_VERSE_LISTS: verseLists(); break;
             case ID_EDITION_COMPARE: compareEditions(); break;

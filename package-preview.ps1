@@ -1,17 +1,28 @@
 param(
  [string]$BuildDir = (Join-Path $PSScriptRoot 'build'),
  [string]$OutputPath = (Join-Path $PSScriptRoot 'Alkitab-Klasik-Preview-0.1-Windows-x64.zip'),
- [switch]$RequireCrossReferences
+ [switch]$RequireCrossReferences,
+ [switch]$RequireAytHeadings
 )
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path -LiteralPath $BuildDir).Path
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 $entries = @('Alkitab-Klasik.exe','BACA-DULU.txt','data\ayt.tsv','data\ags.tsv','data\web.tsv','data\NOTICES.txt','data\sample.tsv')
-$crossrefs = @('data\crossrefs.tsv','data\CROSSREFS-NOTICE.txt')
-$present = @($crossrefs | Where-Object {Test-Path -LiteralPath (Join-Path $source $_)})
-if($present.Count -eq 1) {throw 'Cross-reference packaging requires data and its notice together.'}
-if($RequireCrossReferences -and $present.Count -ne 2) {throw 'Cross-reference data and notice are required for this preview.'}
-if($present.Count -eq 2) {$entries += $crossrefs}
+$optionalPacks = @(
+ @{ Label='Cross-reference'; Data='data\crossrefs.tsv'; Notice='data\CROSSREFS-NOTICE.txt'; Required=$RequireCrossReferences }
+ @{ Label='AYT heading'; Data='data\ayt-headings.tsv'; Notice='data\AYT-HEADINGS-NOTICE.txt'; Required=$RequireAytHeadings }
+)
+$includedPacks = @()
+foreach($pack in $optionalPacks) {
+ $pair=@($pack.Data,$pack.Notice)
+ $present=@($pair | Where-Object {Test-Path -LiteralPath (Join-Path $source $_)})
+ if($present.Count -eq 1) {throw "$($pack.Label) packaging requires data and its notice together."}
+ if($pack.Required -and $present.Count -ne 2) {throw "$($pack.Label) data and notice are required for this preview."}
+ if($present.Count -eq 2) {
+  $entries += $pair
+  $includedPacks += $pack
+ }
+}
 $hashes = @{}
 foreach($file in $entries) {
  $path = Join-Path $source $file
@@ -29,11 +40,12 @@ foreach($edition in @('ayt.tsv','ags.tsv','web.tsv')) {
   throw "Release data checksum mismatch: $edition. Restore the pinned edition before packaging."
  }
 }
-if($present.Count -eq 2) {
- $crossrefNotice = Get-Content -Raw -LiteralPath (Join-Path $source $crossrefs[1])
- $pins = [regex]::Matches($crossrefNotice, '(?im)^SHA-256\s+crossrefs\.tsv:[ \t]*([a-f0-9]{64})[ \t]*\r?$')
- if($pins.Count -ne 1 -or $hashes['data/crossrefs.tsv'] -ne $pins[0].Groups[1].Value) {
-  throw 'Cross-reference checksum mismatch; restore its data and notice before packaging.'
+foreach($pack in $includedPacks) {
+ $notice=Get-Content -Raw -LiteralPath (Join-Path $source $pack.Notice)
+ $file=[regex]::Escape([IO.Path]::GetFileName($pack.Data))
+ $pins=[regex]::Matches($notice, '(?im)^SHA-256\s+' + $file + ':[ \t]*([a-f0-9]{64})[ \t]*\r?$')
+ if($pins.Count -ne 1 -or $hashes[$pack.Data.Replace('\','/')] -ne $pins[0].Groups[1].Value) {
+  throw "$($pack.Label) checksum mismatch; restore its data and notice before packaging."
  }
 }
 Add-Type -AssemblyName System.IO.Compression
