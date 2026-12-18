@@ -1,5 +1,5 @@
 ALKITAB KLASIK - BUILD PREVIEW 0.1
-Windows x64. Portable; tidak perlu installer, akun, atau koneksi internet.
+Pilih Windows x64 (64-bit) atau Windows x86 (32-bit). Portable; tidak perlu installer, akun, atau koneksi internet.
 
 Perumpamaan Yesus: tombol Perumpamaan di toolbar (Ctrl+Shift+P).
 Cari dan saring 41 bahan studi berdasarkan Injil atau tema. Konteks

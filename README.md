@@ -1,6 +1,6 @@
 # Alkitab Klasik
 
-Pembaca Alkitab desktop Windows x64 berbasis C++17 dan Win32. Tata letaknya mengikuti aplikasi Windows klasik: daftar kitab dan pasal di kiri, panel ayat di kanan, dan pencarian di bawah. Tidak perlu akun atau jaringan untuk membaca edisi yang sudah tersedia.
+Pembaca Alkitab desktop Windows x64 dan x86 berbasis C++17 dan Win32. Tata letaknya mengikuti aplikasi Windows klasik: daftar kitab dan pasal di kiri, panel ayat di kanan, dan pencarian di bawah. Tidak perlu akun atau jaringan untuk membaca edisi yang sudah tersedia.
 
 [Baca panduan pengguna lengkap](docs/panduan-pengguna.md) untuk mengikuti alur baca, studi, peta, dan Kartu Ayat.
 
@@ -40,7 +40,9 @@ Dua belas tampilan: Abraham dan Yakub, Keluaran dan padang gurun, penaklukan Kan
 
 ## Build lokal
 
-Pasang Visual Studio 2022 Build Tools dengan workload C++ desktop dan Windows SDK. Dari folder repo, jalankan `build-win.bat`, lalu buka `build\Alkitab-Klasik.exe`. Clone ini hanya membawa data demo sintetis, bukan teks Alkitab. Untuk memuat edisi yang sama dengan preview, ikuti [panduan data edisi](docs/DATA-SETUP.md). Utilitas `package-preview.ps1` mensyaratkan data AYT, AGS, dan WEB yang disiapkan secara terpisah; utilitas tersebut tidak mengambil data dari internet.
+Jalankan `build-win.bat x64` untuk 64-bit (output `build`) atau `build-win.bat x86` untuk 32-bit (output `build-x86`). Tanpa argumen, build tetap x64.
+
+Pasang Visual Studio 2022 Build Tools dengan workload C++ desktop dan Windows SDK. Setelah build, buka `Alkitab-Klasik.exe` dari folder output yang sesuai. Clone ini hanya membawa data demo sintetis, bukan teks Alkitab. Untuk memuat edisi yang sama dengan preview, ikuti [panduan data edisi](docs/DATA-SETUP.md). Utilitas `package-preview.ps1` mensyaratkan data AYT, AGS, dan WEB yang disiapkan secara terpisah; utilitas tersebut tidak mengambil data dari internet.
 
 ## Data edisi
 
